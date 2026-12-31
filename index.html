@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#1a2019" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Asas de Ferro — WWII Warbird</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="landscape-shell">
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="threeCanvas" width="1120" height="630" aria-hidden="true"></canvas>
+      <canvas id="gameCanvas" width="1120" height="630" aria-label="Área do jogo Asas de Ferro"></canvas>
+
+      <!-- Live In-Flight HUD (Horizontal Widescreen) -->
+      <div id="flightHud" class="flight-hud hidden" aria-live="polite">
+        <div class="hud-left">
+          <div class="hud-pill stage-pill">
+            <span class="hud-mini-label" id="hudStageName">FASE 1 · FRANÇA</span>
+            <div class="stage-progress-track">
+              <div id="stageProgressBar" class="stage-progress-fill"></div>
+            </div>
+            <span class="hud-mini-sub" id="hudStageProgress">0/8</span>
+          </div>
+          <div id="dogfightVitals" class="hud-pill vitals-pill hidden">
+            <span class="hud-mini-label">BLINDAGEM &amp; FOGUETES</span>
+            <div class="vitals-row">
+              <span id="hudHpHearts" class="hp-hearts">♥♥♥</span>
+              <span id="hudRocketCount" class="rocket-tag">🚀 2</span>
+            </div>
+          </div>
+          <div class="hud-pill status-pill">
+            <span id="weaponBadge" class="status-tag weapon hidden">🔫 .50 CAL</span>
+            <span id="multiplierBadge" class="status-tag mult hidden">2X</span>
+            <span id="shieldBadge" class="status-tag shield hidden">🛡 BLINDADO</span>
+            <div class="hud-counters-row">
+              <span class="hud-mini-sub" id="hudCollectCount">★ 0</span>
+              <span class="hud-mini-sub coin-txt" id="hudCoinCount">🪙 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-pill score-pill">
+          <span class="hud-mini-label">PONTOS</span>
+          <span id="scoreValue" class="score-value">0</span>
+        </div>
+
+        <div class="hud-right">
+          <button id="fullscreenHudBtn" class="icon-btn" type="button" title="Tela Cheia Horizontal" aria-label="Tela Cheia">
+            <span>⛶</span>
+          </button>
+          <button id="menuQuickBtn" class="icon-btn" type="button" title="Voltar ao Hangar" aria-label="Voltar ao Hangar">
+            <span>⌂</span>
+          </button>
+          <button id="pauseBtn" class="icon-btn" type="button" title="Pausar (P)" aria-label="Pausar">
+            <span id="pauseIcon">❚❚</span>
+          </button>
+          <button id="muteBtn" class="icon-btn" type="button" title="Som (M)" aria-label="Alternar som">
+            <span id="muteIcon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MOBILE TOUCH CONTROLS LAYER (In-flight multi-touch) -->
+      <div id="mobileControlsLayer" class="mobile-controls hidden" aria-label="Controles na tela">
+        <!-- Left Zone: Virtual Analog Joystick (Dogfight) OR Climb Button (Classic) -->
+        <div class="touch-zone-left">
+          <div id="virtualJoystick" class="virtual-joystick hidden" aria-label="Analógico de voo">
+            <div class="joystick-ring">
+              <div class="joystick-crosshair" aria-hidden="true"></div>
+              <div id="joystickKnob" class="joystick-knob"></div>
+            </div>
+            <span class="touch-caption">VOAR</span>
+          </div>
+
+          <button id="classicFlapBtn" class="touch-action-btn climb-btn hidden" type="button" aria-label="Subir avião">
+            <span class="btn-glyph">▲</span>
+            <span class="btn-lbl">SUBIR</span>
+          </button>
+        </div>
+
+        <!-- Right Zone: Fire / Rocket / Auto-Fire -->
+        <div class="touch-zone-right">
+          <button id="autoFireToggleBtn" class="auto-fire-pill hidden" type="button" aria-pressed="false">
+            AUTO-TIRO: OFF
+          </button>
+
+          <div id="dogfightActionPad" class="action-pad hidden">
+            <button id="dogfightRocketBtn" class="touch-action-btn rocket-btn" type="button" aria-label="Lançar foguete">
+              <span class="btn-glyph">🚀</span>
+              <span class="btn-lbl" id="touchRocketCount">FOGUETE</span>
+            </button>
+            <button id="dogfightFireBtn" class="touch-action-btn fire-btn" type="button" aria-label="Atirar metralhadora">
+              <span class="btn-glyph">🔥</span>
+              <span class="btn-lbl">ATIRAR</span>
+            </button>
+          </div>
+
+          <button id="classicFireBtn" class="touch-action-btn fire-btn hidden" type="button" title="Atirar (F / Shift / Botão Direito)" aria-label="Atirar">
+            <span class="btn-glyph">🔥</span>
+            <span class="btn-lbl">ATIRAR</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Phase Transition Banner -->
+      <div id="phaseBanner" class="phase-banner hidden" aria-live="assertive">
+        <span class="phase-kicker" id="phaseBannerKicker">NOVA ZONA DE COMBATE</span>
+        <strong id="phaseBannerTitle">FASE 2 · REINO UNIDO</strong>
+        <span class="phase-bonus" id="phaseBannerBonus">+300 PTS BÔNUS</span>
+      </div>
+
+      <!-- START / LOGIN SCREEN OVERLAY -->
+      <section id="startScreenOverlay" class="start-screen">
+        <!-- Top Header Strip -->
+        <header class="start-top-bar">
+          <!-- Pilot Login Plaque -->
+          <div class="pilot-login-bar riveted-plaque">
+            <div class="pilot-emblem-box" aria-hidden="true">
+              <svg viewBox="0 0 40 40" width="32" height="32" fill="none">
+                <path d="M4 13L14 16L12 22L4 17Z" fill="#a8b0a2" />
+                <path d="M36 13L26 16L28 22L36 17Z" fill="#a8b0a2" />
+                <path d="M20 6L29 10V21C29 27 20 33 20 33C20 33 11 27 11 21V10L20 6Z" fill="#2c332d" stroke="#d4c7a5" stroke-width="2" />
+                <path d="M15 16L20 20L25 16" stroke="#f0d999" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M15 21L20 25L25 21" stroke="#f0d999" stroke-width="2.2" stroke-linecap="round" />
+              </svg>
+            </div>
+            <div class="pilot-login-info">
+              <div class="pilot-title-row">
+                <span class="rank-pill" id="startPilotRank">CADETE</span>
+                <strong id="startPilotName">Piloto Convidado</strong>
+              </div>
+              <form id="quickLoginForm" class="quick-login-form">
+                <input
+                  id="quickCallsignInput"
+                  type="text"
+                  maxlength="16"
+                  placeholder="Codinome de login..."
+                  aria-label="Codinome do piloto"
+                />
+                <button type="submit" class="mini-steel-btn">ENTRAR</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Center Winged Metallic Logo Plaque -->
+          <div class="start-logo-plaque">
+            <div class="logo-ribbon">OPERAÇÃO CÉU DE AÇO - 1944</div>
+            <div class="logo-plate riveted-plaque">
+              <h1>ASAS DE FERRO</h1>
+            </div>
+            <div class="logo-under-crest" aria-hidden="true"></div>
+          </div>
+
+          <!-- Right Record, Coins, Fullscreen & Sound -->
+          <div class="start-top-right">
+            <div class="record-pill riveted-plaque coin-plaque">
+              <span>MOEDAS:</span>
+              <strong id="startCoins">0</strong>
+            </div>
+            <div class="record-pill riveted-plaque">
+              <span>RECORDE:</span>
+              <strong id="startBestScore">0</strong>
+            </div>
+            <button id="startFullscreenBtn" class="speaker-plaque-btn riveted-plaque" type="button" title="Tela Cheia Horizontal" aria-label="Tela Cheia">
+              <span>⛶</span>
+            </button>
+            <button id="startMuteBtn" class="speaker-plaque-btn riveted-plaque" type="button" title="Som (M)" aria-label="Alternar som">
+              <span id="startMuteIcon">🔊</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Left Clipboard Card (Mode + Theater of Operations) -->
+        <aside class="stage-picker-float riveted-plaque">
+          <div class="clipboard-clip" aria-hidden="true"><span></span></div>
+          <span class="clipboard-heading">MODO DE JOGO</span>
+          <div class="mode-switch-row" role="group" aria-label="Selecionar modo de jogo">
+            <button id="modeClassicBtn" class="mode-tab active" type="button">VOO RASANTE</button>
+            <button id="modeDogfightBtn" class="mode-tab" type="button">COMBATE AÉREO</button>
+          </div>
+          <span class="clipboard-heading sub-heading" id="pickerSectionTitle">TEATRO DE OPERAÇÃO</span>
+          <div class="stage-cycle-row" id="stageCycleRow">
+            <button id="prevStageBtn" class="cycle-btn" type="button" aria-label="Fase anterior">◀</button>
+            <div class="stage-cycle-info">
+              <strong id="selectedStageTitle">Fase 1 • França</strong>
+              <span id="selectedStageMeta">Meta: 8 setores</span>
+            </div>
+            <button id="nextStageBtn" class="cycle-btn" type="button" aria-label="Próxima fase">▶</button>
+          </div>
+          <div class="mode-brief-note hidden" id="dogfightModeNote">
+            Analógico + botões na tela ou teclado!
+          </div>
+          <div class="livery-preview-tag" id="selectedLiveryLabel">Pintura: Spitfire Oliva</div>
+        </aside>
+
+        <!-- Bottom Horizontal Command Dock -->
+        <nav class="command-dock riveted-plaque" aria-label="Menu principal">
+          <button id="navGarageBtn" class="dock-btn" type="button">
+            <span class="dock-ico">✈</span>
+            <span>GARAGEM</span>
+          </button>
+
+          <button id="navTrophiesBtn" class="dock-btn" type="button">
+            <span class="dock-ico gold-ico">🏆</span>
+            <span>TROFÉUS</span>
+          </button>
+
+          <button id="startMatchBtn" class="dock-primary-btn" type="button">
+            <span class="play-triangle">▶</span>
+            <span>INICIAR A PARTIDA</span>
+          </button>
+
+          <button id="navProfileBtn" class="dock-btn" type="button">
+            <span class="dock-ico">👤</span>
+            <span class="two-line">PERFIL DO<br />JOGADOR</span>
+          </button>
+
+          <button id="navSettingsBtn" class="dock-btn" type="button">
+            <span class="dock-ico">⚙</span>
+            <span>CONFIGURAÇÃO</span>
+          </button>
+        </nav>
+      </section>
+
+      <!-- GARAGE & SHOP MODAL -->
+      <section id="garageModal" class="modal-card wide-modal hidden">
+        <div class="modal-header">
+          <div>
+            <span class="stencil-tag">HANGAR DE MANUTENÇÃO &amp; SUPRIMENTOS</span>
+            <h2>GARAGEM E LOJA</h2>
+          </div>
+          <div class="garage-header-right">
+            <div class="coin-wallet-badge">🪙 <strong id="garageCoinBalance">0</strong></div>
+            <button class="close-x" data-close="garageModal" type="button" aria-label="Fechar">✕</button>
+          </div>
+        </div>
+        <div class="garage-tabs">
+          <button id="tabLiveriesBtn" class="garage-tab active" type="button">PINTURAS DO CAÇA</button>
+          <button id="tabShopBtn" class="garage-tab" type="button">LOJA DE MELHORIAS</button>
+        </div>
+        <p class="modal-sub" id="garageSubText">Escolha ou compre pinturas para o seu avião de guerra usando suas moedas acumuladas.</p>
+        <div id="liveryGrid" class="livery-grid"></div>
+        <div id="shopGrid" class="shop-grid hidden"></div>
+        <div class="modal-footer">
+          <button class="primary-btn" data-close="garageModal" type="button">CONFIRMAR E VOLTAR</button>
+        </div>
+      </section>
+
+      <!-- TROPHIES MODAL -->
+      <section id="trophiesModal" class="modal-card wide-modal hidden">
+        <div class="modal-header">
+          <div>
+            <span class="stencil-tag">CONDECORAÇÕES DE GUERRA</span>
+            <h2>TROFÉUS E MEDALHAS</h2>
+          </div>
+          <button class="close-x" data-close="trophiesModal" type="button" aria-label="Fechar">✕</button>
+        </div>
+        <div class="trophies-summary" id="trophiesSummary">0 / 8 Troféus Desbloqueados</div>
+        <div id="trophiesGrid" class="trophies-grid"></div>
+      </section>
+
+      <!-- PLAYER PROFILE / LOGIN MODAL -->
+      <section id="profileModal" class="modal-card wide-modal hidden">
+        <div class="modal-header">
+          <div>
+            <span class="stencil-tag">REGISTRO DO ESQUADRÃO</span>
+            <h2>PERFIL DO JOGADOR</h2>
+          </div>
+          <button class="close-x" data-close="profileModal" type="button" aria-label="Fechar">✕</button>
+        </div>
+
+        <form id="profileForm" class="profile-form">
+          <div class="form-row">
+            <label>
+              <span>Codinome (Login)</span>
+              <input id="profileNameInput" type="text" maxlength="16" required placeholder="Ex: Falcão 01" />
+            </label>
+            <label>
+              <span>Esquadrão</span>
+              <select id="profileSquadronSelect">
+                <option value="Esquadrão Águia">Esquadrão Águia</option>
+                <option value="Força Relâmpago">Força Relâmpago</option>
+                <option value="Asas da Liberdade">Asas da Liberdade</option>
+                <option value="Guardas do Atlântico">Guardas do Atlântico</option>
+              </select>
+            </label>
+            <button type="submit" class="mini-steel-btn save-profile-btn">SALVAR LOGIN</button>
+          </div>
+        </form>
+
+        <div class="profile-stats-grid">
+          <div class="pstat"><span>PATENTE ATUAL</span><strong id="profRank">CADETE</strong></div>
+          <div class="pstat"><span>RECORDE</span><strong id="profBest">0</strong></div>
+          <div class="pstat"><span>MOEDAS ACUMULADAS</span><strong id="profCoins">0</strong></div>
+          <div class="pstat"><span>MISSÕES VOADAS</span><strong id="profFlights">0</strong></div>
+          <div class="pstat"><span>SETORES / ABATES</span><strong id="profSectors">0</strong></div>
+          <div class="pstat"><span>FASES LIBERADAS</span><strong id="profStages">1 / 5</strong></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS MODAL -->
+      <section id="settingsModal" class="modal-card wide-modal hidden">
+        <div class="modal-header">
+          <div>
+            <span class="stencil-tag">PAINEL DE COMANDO</span>
+            <h2>CONFIGURAÇÃO</h2>
+          </div>
+          <button class="close-x" data-close="settingsModal" type="button" aria-label="Fechar">✕</button>
+        </div>
+
+        <div class="settings-list">
+          <label class="setting-row">
+            <div>
+              <strong>Efeitos Sonoros (Web Audio)</strong>
+              <span>Motor, radiofrequência, itens e explosões</span>
+            </div>
+            <input id="settingSoundToggle" type="checkbox" checked />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <strong>Vibração de Câmera (Screen Shake)</strong>
+              <span>Tremor da tela em impactos e explosões</span>
+            </div>
+            <input id="settingShakeToggle" type="checkbox" checked />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <strong>Efeitos Atmosféricos Intensos</strong>
+              <span>Holofotes móveis e rajadas de artilharia ao fundo</span>
+            </div>
+            <input id="settingFxToggle" type="checkbox" checked />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <strong>Controles Mobile na Tela</strong>
+              <span>Exibe analógico virtual e botões táteis durante o voo</span>
+            </div>
+            <input id="settingTouchControlsToggle" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="guide-compact">
+          <strong>MOBILE:</strong> Analógico esquerdo voa · Botões direitos atiram/sobem/foguetes · Auto-Tiro opcional.
+          <br />
+          <strong>TECLADO:</strong> <kbd>WASD</kbd>/<kbd>SETAS</kbd> Voar · <kbd>ESPAÇO</kbd> Subir/Atirar · <kbd>F</kbd> Atirar · <kbd>SHIFT</kbd> Foguete · <kbd>P</kbd> Pausa
+        </div>
+
+        <div class="settings-footer">
+          <button id="resetProgressBtn" class="danger-btn" type="button">ZERAR PROGRESSO</button>
+          <button class="primary-btn" data-close="settingsModal" type="button">CONCLUIR</button>
+        </div>
+      </section>
+
+      <!-- READY OVERLAY WITH DEDICATED START BUTTON -->
+      <section id="readyOverlay" class="modal-card compact-modal hidden">
+        <span class="stencil-tag" id="readyStageTag">FASE 1 · FRANÇA</span>
+        <h2>PRONTO PARA DECOLAR</h2>
+        <p class="modal-sub" id="readyStageGoal">Atravesse 8 setores para avançar.</p>
+        <button id="readyStartBtn" class="primary-btn start-flight-btn" type="button">
+          ▶ START / DECOLAR
+        </button>
+        <p class="hint-line">Ou toque na tela / pressione <kbd>ESPAÇO</kbd></p>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="pauseOverlay" class="modal-card compact-modal hidden">
+        <span class="stencil-tag">RÁDIO SILENCIOSO</span>
+        <h2>MISSÃO PAUSADA</h2>
+        <p class="modal-sub">Aguardando ordens do comando aéreo.</p>
+        <div class="pause-actions">
+          <button id="resumeBtn" class="primary-btn" type="button">RETOMAR VOO</button>
+          <button id="pauseToMenuBtn" class="secondary-btn" type="button">VOLTAR AO HANGAR</button>
+        </div>
+      </section>
+
+      <!-- GAME OVER OVERLAY -->
+      <section id="gameOverOverlay" class="modal-card gameover-modal hidden">
+        <span class="stencil-tag danger">ABATIDO EM COMBATE</span>
+        <h2>FIM DA MISSÃO</h2>
+
+        <div class="debrief-grid">
+          <div class="medal-box">
+            <div id="medalBadge" class="medal none" aria-hidden="true">★</div>
+            <span id="medalTitle" class="medal-title">RECRUTA</span>
+            <div id="newRecordBadge" class="new-record hidden">NOVO RECORDE!</div>
+          </div>
+
+          <div class="stats-col">
+            <div class="stat-row"><span>PONTUAÇÃO</span><strong id="finalScore">0</strong></div>
+            <div class="stat-row"><span>RECORDE</span><strong id="finalBestScore">0</strong></div>
+            <div class="stat-row"><span id="finalDetailsLabel">SETORES / ITENS</span><strong id="finalDetails">0 / 0</strong></div>
+            <div class="stat-row"><span>MOEDAS GANHAS</span><strong id="finalCoinsEarned">+0 (Total: 0)</strong></div>
+            <div class="stat-row"><span id="finalStageLabel">FASE ALCANÇADA</span><strong id="finalStage">Fase 1</strong></div>
+          </div>
+        </div>
+
+        <div class="pause-actions">
+          <button id="restartBtn" class="primary-btn" type="button">▶ JOGAR DE NOVO</button>
+          <button id="gameOverToMenuBtn" class="secondary-btn" type="button">TELA INICIAL</button>
+        </div>
+        <p class="hint-line">Pressione <kbd>ESPAÇO</kbd> para reiniciar rápido</p>
+      </section>
+
+      <!-- PORTRAIT ORIENTATION WARNING FOR MOBILE PHONES -->
+      <div id="rotateOverlay" class="rotate-overlay hidden">
+        <div class="rotate-card riveted-plaque">
+          <div class="rotate-phone-ico" aria-hidden="true">📱↻</div>
+          <h2>GIRE O APARELHO PARA A HORIZONTAL</h2>
+          <p>Asas de Ferro foi otimizado para tela horizontal (paisagem) em celulares e tablets.</p>
+          <button id="dismissRotateBtn" class="secondary-btn" type="button">CONTINUAR ASSIM</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="scene3d.js"></script>
+  <script defer src="game.js"></script>
+</body>
+</html>

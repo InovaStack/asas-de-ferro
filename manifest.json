@@ -1,0 +1,17 @@
+{
+  "name": "Asas de Ferro — WWII Warbird",
+  "short_name": "Asas de Ferro",
+  "description": "Jogo aéreo da Segunda Guerra Mundial com modos Voo Rasante e Combate Aéreo.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#090b09",
+  "theme_color": "#1a2019",
+  "icons": [
+    {
+      "src": "assets/hangar-bg.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg"
+    }
+  ]
+}
