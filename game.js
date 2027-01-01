@@ -386,10 +386,10 @@
   const BOSS_SPECS = [
     {
       name: "Focke-Wulf Fw 200 Condor",
-      top: "#4e5946",
-      bot: "#2b3228",
-      accent: "#d4a84f",
-      wingSpan: 86,
+      top: "#4d5a38",
+      bot: "#333c29",
+      accent: "#f0be32",
+      wingSpan: 92,
     },
     {
       name: "Heinkel He 177 Greif",
@@ -739,11 +739,12 @@
   let enemies = [];
   let playerBullets = [];
   let enemyBullets = [];
+  const muzzleFlash = { timer: 0, maxTimer: 0.08, style: "standard", side: 1 };
   const keysDown = new Set();
   const pointerState = { active: false, x: 240, y: PLAY_H * 0.46 };
 
   // Multi-touch Mobile Controls State
-  const MAX_PARTICLES = 260;
+  const MAX_PARTICLES = 340;
   const MAX_DEBRIS = 64;
   const joyState = { pointerId: null, x: 0, y: 0, centerX: 0, centerY: 0, maxR: 42 };
   let fireHoldPointerId = null;
@@ -1579,6 +1580,7 @@
     enemies = [];
     playerBullets = [];
     enemyBullets = [];
+    muzzleFlash.timer = 0;
     pointerState.active = false;
     keysDown.clear();
 
@@ -1753,6 +1755,13 @@
     }
   }
 
+  function triggerMuzzleFlash(style, duration = 0.075) {
+    muzzleFlash.style = style || "standard";
+    muzzleFlash.maxTimer = duration;
+    muzzleFlash.timer = duration;
+    muzzleFlash.side = -muzzleFlash.side;
+  }
+
   function fireClassicGuns() {
     if (state !== "playing" || activeMode !== "classic" || fireCooldown > 0) return;
     fireCooldown = 0.14;
@@ -1763,9 +1772,11 @@
       vx: 820,
       vy: 0,
       damage: dmg,
+      style: "standard",
       isRocket: false,
       life: 0,
     });
+    triggerMuzzleFlash("standard", 0.07);
     sfx.playGunshot();
   }
 
@@ -1797,7 +1808,7 @@
             obs.barricade.hp -= b.damage;
             obs.barricade.hitFlash = 0.12;
             hit = true;
-            emitBurst(b.x, b.y, ["#e0b464", "#ffae42", "#594834"], 7, 110);
+            emitWeaponImpact(b.x, b.y, b);
             if (obs.barricade.hp <= 0) {
               obs.barricade.broken = true;
               const pts = addPoints(120);
@@ -1827,7 +1838,7 @@
             obs.enemy.hp -= b.damage;
             obs.enemy.hitFlash = 0.12;
             hit = true;
-            emitBurst(b.x, b.y, ["#ffe28a", "#ffae42"], 7, 100);
+            emitWeaponImpact(b.x, b.y, b);
             if (obs.enemy.hp <= 0) {
               obs.enemy.alive = false;
               const pts = addPoints(150);
@@ -1888,8 +1899,8 @@
     }
     if (kind === "heavy_gunship") return { top: "#3a4a57", bot: "#222b33" };
     if (kind === "stuka") return { top: "#7d744d", bot: "#4c472f" };
-    if (kind === "interceptor") return { top: "#7c2e28", bot: "#4a1c18" };
-    return { top: "#4f565c", bot: "#2e3338" };
+    if (kind === "interceptor") return { top: "#364036", bot: "#f5b618" };
+    return { top: "#1b3c2f", bot: "#8f9d98" };
   }
 
   function pushDebrisPiece(piece) {
@@ -2057,6 +2068,75 @@
         gravity: 220,
       });
     }
+  }
+
+  function emitWeaponImpact(x, y, bullet, armored = false) {
+    if (armored) {
+      emitBurst(x, y, ["#9fe4ff", "#ffffff", "#5fa8c9"], 6, 115);
+      return;
+    }
+    if (bullet && bullet.isRocket) {
+      emitBurst(x, y, ["#ff6e2e", "#ffb84d", "#fff6d6", "#4b4e4a"], 22, 195);
+      if (particles.length < MAX_PARTICLES) {
+        particles.push({
+          isRing: true,
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          size: 46,
+          life: 0,
+          maxLife: 0.24,
+          color: "#fff3cc",
+          gravity: 0,
+        });
+      }
+      if (saveData.shake && shakeTime < 0.08) {
+        shakeTime = 0.12;
+        shakeStrength = Math.max(shakeStrength, 3.6);
+      }
+      return;
+    }
+
+    const style = bullet ? bullet.style : "standard";
+    if (style === "cannon") {
+      if (particles.length < MAX_PARTICLES) {
+        particles.push({
+          isRing: true,
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          size: 44,
+          life: 0,
+          maxLife: 0.22,
+          color: "#79a8ff",
+          gravity: 0,
+        });
+      }
+      emitBurst(x, y, ["#79a8ff", "#d4e8ff", "#ffffff"], 11, 145);
+    } else if (style === "spread") {
+      emitBurst(x, y, ["#ff7330", "#ffbd59", "#fff4cc"], 9, 130);
+    } else if (style === "rapid") {
+      emitBurst(x, y, ["#5ce6d0", "#c4fff5", "#ffffff"], 6, 115);
+    } else {
+      emitBurst(x, y, ["#ffe588", "#ffae42", "#ffffff"], 7, 105);
+    }
+  }
+
+  function emitProjectileTrail(x, y, color, size, maxLife, vx = -60, vy = 0, gravity = 0) {
+    if (!saveData.fx || particles.length >= MAX_PARTICLES - 50) return;
+    particles.push({
+      x,
+      y,
+      vx,
+      vy,
+      size,
+      life: 0,
+      maxLife,
+      color,
+      gravity,
+    });
   }
 
   function spawnFlakBurst() {
@@ -2572,6 +2652,7 @@
           life: 0,
         });
       }
+      triggerMuzzleFlash("spread", 0.08);
       sfx.playGunshot();
     } else if (activeWeapon === "cannon") {
       for (const dy of [-7, 7]) {
@@ -2586,6 +2667,7 @@
           life: 0,
         });
       }
+      triggerMuzzleFlash("cannon", 0.1);
       sfx.playEnemyHit();
     } else if (activeWeapon === "rapid") {
       const jitter = (Math.random() - 0.5) * 0.08;
@@ -2599,6 +2681,7 @@
         isRocket: false,
         life: 0,
       });
+      triggerMuzzleFlash("rapid", 0.055);
       sfx.playGunshot();
     } else {
       playerBullets.push({
@@ -2611,6 +2694,7 @@
         isRocket: false,
         life: 0,
       });
+      triggerMuzzleFlash("standard", 0.075);
       sfx.playGunshot();
     }
   }
@@ -2628,6 +2712,7 @@
       isRocket: true,
       life: 0,
     });
+    triggerMuzzleFlash("rocket", 0.12);
     emitExhaust(6, true);
     sfx.playRocket();
     updateFlightHUD();
@@ -2888,17 +2973,52 @@
       b.x += b.vx * dt;
       b.y += b.vy * dt;
 
-      if (b.isRocket && Math.random() < dt * 45 && particles.length < MAX_PARTICLES) {
-        particles.push({
-          x: b.x - 10,
-          y: b.y,
-          vx: -90,
-          vy: (Math.random() - 0.5) * 30,
-          size: 4,
-          life: 0,
-          maxLife: 0.25,
-          color: "#cfcfcf",
-        });
+      if (b.isRocket) {
+        if (Math.random() < dt * 55) {
+          emitProjectileTrail(
+            b.x - 14,
+            b.y + (Math.random() - 0.5) * 3,
+            Math.random() < 0.72 ? "#d8d8d8" : "#b8bcc2",
+            4.6 + Math.random() * 2.4,
+            0.34,
+            -95,
+            (Math.random() - 0.5) * 28,
+            -12
+          );
+        }
+        if (Math.random() < dt * 36) {
+          emitProjectileTrail(
+            b.x - 12,
+            b.y + (Math.random() - 0.5) * 2,
+            Math.random() < 0.5 ? "#ffae42" : "#ff622e",
+            2.8 + Math.random() * 1.6,
+            0.16,
+            -130,
+            (Math.random() - 0.5) * 38
+          );
+        }
+      } else if (b.style === "cannon" && Math.random() < dt * 28) {
+        emitProjectileTrail(
+          b.x - 11,
+          b.y + (Math.random() - 0.5) * 3,
+          Math.random() < 0.5 ? "#79a8ff" : "#dff0ff",
+          3.0 + Math.random() * 1.6,
+          0.14,
+          -75,
+          (Math.random() - 0.5) * 26
+        );
+      } else if (b.style === "spread" && Math.random() < dt * 22) {
+        emitProjectileTrail(
+          b.x - 8,
+          b.y,
+          Math.random() < 0.55 ? "#ff8438" : "#ffe082",
+          2.4 + Math.random() * 1.3,
+          0.12,
+          -b.vx * 0.08,
+          -b.vy * 0.08 + (Math.random() - 0.5) * 30
+        );
+      } else if (b.style === "rapid" && Math.random() < dt * 16) {
+        emitProjectileTrail(b.x - 10, b.y, "#5ce6d0", 2.0, 0.09, -65, (Math.random() - 0.5) * 18);
       }
 
       let hit = false;
@@ -2917,7 +3037,7 @@
               wp.hitFlash = 0.14;
               hit = true;
               hitWeakPoint = true;
-              emitBurst(wx, wy, ["#ffe28a", "#ff8c42", "#ffffff"], b.isRocket ? 18 : 7, 130);
+              emitWeaponImpact(wx, wy, b);
 
               if (wp.hp <= 0) {
                 wp.destroyed = true;
@@ -2953,7 +3073,7 @@
             if (en.coreExposed) {
               en.hp -= b.damage;
               en.hitFlash = 0.12;
-              emitBurst(b.x, b.y, ["#ff7b3d", "#ffe28a", "#ffffff"], b.isRocket ? 20 : 6, 150);
+              emitWeaponImpact(b.x, b.y, b);
               if (en.hp <= 0) {
                 destroyEnemy(j);
               } else {
@@ -2961,7 +3081,7 @@
               }
             } else {
               // Armored deflection until weak points are cleared
-              emitBurst(b.x, b.y, ["#7bc4db", "#ffffff"], 5, 90);
+              emitWeaponImpact(b.x, b.y, b, true);
               if (en.armorMsgCooldown <= 0) {
                 en.armorMsgCooldown = 1.25;
                 addFloatingText(b.x - 20, b.y - 18, "BLINDADO! ATIRE NOS ALVOS!", "#8fe0ff");
@@ -2979,11 +3099,7 @@
           en.hp -= b.damage;
           en.hitFlash = 0.12;
           hit = true;
-          if (b.isRocket) {
-            emitBurst(b.x, b.y, ["#ff7b3d", "#ffe28a", "#ffffff"], 18, 170);
-          } else {
-            emitBurst(b.x, b.y, ["#ffe28a", "#ffae42"], 5, 80);
-          }
+          emitWeaponImpact(b.x, b.y, b);
           if (en.hp <= 0) {
             destroyEnemy(j);
           } else {
@@ -3018,6 +3134,34 @@
             en.stationed = true;
           }
         }
+        // Engine exhaust contrails & burning smoke plumes from destroyed weak-point pods
+        if (Math.random() < dt * 22) {
+          const engOffY = Math.random() < 0.5 ? -44 : 44;
+          emitProjectileTrail(
+            en.x - 10,
+            en.y + engOffY + (Math.random() - 0.5) * 8,
+            "#d8d8d8",
+            4.6 + Math.random() * 2.8,
+            0.46,
+            95 + Math.random() * 35,
+            (Math.random() - 0.5) * 14,
+            -5
+          );
+        }
+        for (const wp of en.weakPoints) {
+          if (wp.destroyed && Math.random() < dt * 20) {
+            emitProjectileTrail(
+              en.x + wp.offsetX + (Math.random() - 0.5) * 8,
+              en.y + wp.offsetY + (Math.random() - 0.5) * 8,
+              Math.random() < 0.65 ? "#2d3033" : "#ff6e2e",
+              5.5 + Math.random() * 3.5,
+              0.42,
+              85 + Math.random() * 35,
+              -12 + (Math.random() - 0.5) * 24,
+              -14
+            );
+          }
+        }
       } else if (en.kind === "heavy_gunship") {
         if (en.x > W * 0.72) en.x += en.vx * dt;
         else en.x += en.vx * 0.25 * dt;
@@ -3028,9 +3172,34 @@
       } else if (en.kind === "scout") {
         en.x += en.vx * dt;
         en.y = en.baseY + Math.sin(en.phase) * 38;
+        // Authentic warm-grey exhaust smoke plume trailing from the Zero X-133 cowling
+        if (Math.random() < dt * 24) {
+          emitProjectileTrail(
+            en.x - 10,
+            en.y + 4 + (Math.random() - 0.5) * 2.5,
+            Math.random() < 0.68 ? "#b8b4aa" : "#9c9992",
+            4.2 + Math.random() * 2.8,
+            0.42,
+            78 + Math.random() * 26,
+            (Math.random() - 0.5) * 18,
+            -6
+          );
+        }
       } else {
         en.x += en.vx * dt;
         en.y += en.vy * dt;
+        if (en.kind === "interceptor" && Math.random() < dt * 20) {
+          emitProjectileTrail(
+            en.x - 10,
+            en.y + 1 + (Math.random() - 0.5) * 2,
+            Math.random() < 0.7 ? "#c6c4be" : "#9c9992",
+            3.4 + Math.random() * 2.0,
+            0.34,
+            92 + Math.random() * 24,
+            (Math.random() - 0.5) * 16,
+            -4
+          );
+        }
       }
       en.y = Math.max(44, Math.min(PLAY_H - 44, en.y));
 
@@ -3155,6 +3324,26 @@
       eb.x += eb.vx * dt;
       eb.y += eb.vy * dt;
 
+      // Distinct in-flight enemy projectile trails
+      if (eb.kind === "missile") {
+        if (Math.random() < dt * 45) {
+          emitProjectileTrail(
+            eb.x + 12,
+            eb.y + (Math.random() - 0.5) * 3,
+            Math.random() < 0.65 ? "#3d403d" : "#ff622e",
+            4.2 + Math.random() * 2.2,
+            0.3,
+            75,
+            (Math.random() - 0.5) * 24,
+            -10
+          );
+        }
+      } else if (eb.kind === "bomb" && Math.random() < dt * 20) {
+        emitProjectileTrail(eb.x + 6, eb.y - 4, "#4b4e4a", 3.0 + Math.random() * 1.4, 0.24, 30, -18, 0);
+      } else if (eb.kind === "cannon" && Math.random() < dt * 16) {
+        emitProjectileTrail(eb.x + 4, eb.y, "#ff9d42", 2.4, 0.12, 40, (Math.random() - 0.5) * 20);
+      }
+
       const hitPad = eb.kind === "bomb" || eb.kind === "missile" ? 6 : 0;
       if (
         Math.abs(eb.x - plane.x) < plane.radiusX - 2 + hitPad &&
@@ -3176,6 +3365,7 @@
   function update(dt) {
     elapsed += dt;
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+    if (muzzleFlash.timer > 0) muzzleFlash.timer = Math.max(0, muzzleFlash.timer - dt);
 
     if (state === "menu") {
       // Animate dust motes and idle propeller on the 3D hangar tarmac
@@ -3374,6 +3564,18 @@
         obs.enemy.y = obs.enemy.baseY + Math.sin(obs.enemy.phase) * 16;
         if (obs.enemy.hitFlash > 0) {
           obs.enemy.hitFlash = Math.max(0, obs.enemy.hitFlash - dt);
+        }
+        if (obs.x > -40 && obs.x < W + 40 && Math.random() < dt * 16) {
+          emitProjectileTrail(
+            obs.x + OBSTACLE_WIDTH * 0.5 - 8,
+            obs.enemy.y + 3,
+            "#b8b4aa",
+            3.6 + Math.random() * 2.2,
+            0.36,
+            70,
+            (Math.random() - 0.5) * 14,
+            -5
+          );
         }
       }
 
@@ -4250,52 +4452,13 @@
         ctx.restore();
       }
 
-      // Enemy hovering between pillars
+      // Enemy hovering between pillars (Mitsubishi A6M Zero X-133)
       if (obs.enemy && obs.enemy.alive) {
         const en = obs.enemy;
         const ex = obs.x + OBSTACLE_WIDTH * 0.5;
         const ey = en.y;
 
-        ctx.save();
-        ctx.translate(ex, ey);
-        const bodyColor = en.hitFlash > 0 ? "#ffffff" : "#4b5156";
-        ctx.fillStyle = bodyColor;
-        ctx.strokeStyle = "#141618";
-        ctx.lineWidth = 1.6;
-
-        // Compact enemy patrol aircraft facing left
-        ctx.beginPath();
-        ctx.moveTo(20, 1);
-        ctx.quadraticCurveTo(12, -7, -4, -7);
-        ctx.lineTo(-18, -4);
-        ctx.quadraticCurveTo(-23, 0, -18, 5);
-        ctx.lineTo(-2, 7);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.moveTo(16, -2);
-        ctx.lineTo(22, -12);
-        ctx.lineTo(12, -12);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#b6342c";
-        ctx.beginPath();
-        ctx.arc(-19, 0.5, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        const blade = 13 * Math.sin(elapsed * 42 + en.phase);
-        ctx.strokeStyle = "#181a1c";
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-23, -blade);
-        ctx.lineTo(-23, blade);
-        ctx.stroke();
-        ctx.restore();
+        drawZeroEnemy2D(ex, ey, en.phase, en.hitFlash > 0, 0.86);
 
         // Enemy HP bar
         const pct = Math.max(0, en.hp / en.maxHp);
@@ -4813,9 +4976,187 @@
   function drawBossAircraft(en) {
     const spec = en.spec || BOSS_SPECS[0];
     const span = spec.wingSpan || 90;
+    const isStage1Fortress = spec === BOSS_SPECS[0];
 
     ctx.save();
     ctx.translate(en.x, en.y);
+
+    if (isStage1Fortress) {
+      const olive = en.hitFlash > 0 ? "#ffffff" : "#4d5a38";
+      const khaki = en.hitFlash > 0 ? "#f2f2f2" : "#837954";
+      const darkOlive = en.hitFlash > 0 ? "#e6e6e6" : "#333c29";
+      const yellow = en.hitFlash > 0 ? "#ffffff" : "#f0be32";
+
+      // Massive swept-tapered wings with khaki camo bands & bright yellow wingtips
+      ctx.strokeStyle = "#161a12";
+      ctx.lineWidth = 2;
+      [-1, 1].forEach((side) => {
+        ctx.fillStyle = olive;
+        ctx.beginPath();
+        ctx.moveTo(-24, side * 12);
+        ctx.lineTo(-14, side * (span - 14));
+        ctx.lineTo(8, side * (span - 14));
+        ctx.lineTo(18, side * 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        if (en.hitFlash <= 0) {
+          ctx.fillStyle = khaki;
+          ctx.fillRect(-16, side * 34, 24, side * 22);
+          ctx.fillStyle = "#a33930";
+          ctx.fillRect(-10, side * (span - 28), 10, side * 10);
+        }
+
+        // Bright golden-yellow wingtip
+        ctx.fillStyle = yellow;
+        ctx.beginPath();
+        ctx.moveTo(-14, side * (span - 14));
+        ctx.lineTo(-11, side * span);
+        ctx.lineTo(6, side * span);
+        ctx.lineTo(8, side * (span - 14));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner engine (dark cowl) + Outer engine (bright yellow cowl)
+        [
+          { y: side * 32, outer: false },
+          { y: side * 56, outer: true },
+        ].forEach((eng) => {
+          ctx.fillStyle = olive;
+          ctx.fillRect(-26, eng.y - 5, 20, 10);
+          ctx.fillStyle = eng.outer ? yellow : "#2a3026";
+          ctx.fillRect(-32, eng.y - 5.5, 8, 11);
+          const pb = 11 * Math.sin(elapsed * 42 + eng.y);
+          ctx.strokeStyle = "#16181a";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(-34, eng.y - pb);
+          ctx.lineTo(-34, eng.y + pb);
+          ctx.stroke();
+        });
+      });
+
+      // Iconic Triple Tail Fin Assembly (wide horizontal tail + twin endplates + tall central fin)
+      ctx.fillStyle = olive;
+      ctx.fillRect(52, -32, 16, 64);
+      ctx.strokeRect(52, -32, 16, 64);
+      [-32, 32].forEach((ty) => {
+        ctx.fillStyle = olive;
+        ctx.beginPath();
+        ctx.ellipse(60, ty, 9, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.fillStyle = olive;
+      ctx.beginPath();
+      ctx.moveTo(40, -6);
+      ctx.quadraticCurveTo(56, -12, 64, -34);
+      ctx.quadraticCurveTo(72, -38, 74, -22);
+      ctx.lineTo(74, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      if (en.hitFlash <= 0) {
+        ctx.fillStyle = "#a33930";
+        ctx.fillRect(61, -26, 7, 8);
+      }
+
+      // Giant Olive/Khaki Fortress Fuselage
+      const fg = ctx.createLinearGradient(0, -18, 0, 18);
+      fg.addColorStop(0, olive);
+      fg.addColorStop(0.55, khaki);
+      fg.addColorStop(1, darkOlive);
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(74, 0);
+      ctx.quadraticCurveTo(46, -17, -46, -16);
+      ctx.lineTo(-62, -10);
+      ctx.lineTo(-62, 10);
+      ctx.lineTo(-46, 16);
+      ctx.quadraticCurveTo(46, 17, 74, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Faceted B-17 Spiderweb Glass Nose Dome + Twin Chin Guns + Stepped Cockpit + Dorsal Turret
+      ctx.fillStyle = "#4d7488";
+      ctx.beginPath();
+      ctx.ellipse(-62, 0, 14, 10.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#d0dad8";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-76, 0);
+      ctx.lineTo(-54, 0);
+      ctx.moveTo(-66, -10);
+      ctx.lineTo(-66, 10);
+      ctx.stroke();
+
+      ctx.fillStyle = "#6c9eb5";
+      ctx.fillRect(-50, -14, 16, 8);
+      ctx.fillStyle = "#646b60";
+      ctx.beginPath();
+      ctx.arc(-28, -14, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Blue Core Shield Ring (matching uploaded image) or Exposed Red/Gold Target
+      ctx.strokeStyle = en.coreExposed ? (Math.sin(elapsed * 14) > 0 ? "#ff4b3a" : "#ffd65c") : "#5cc4ff";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(-8, 0, 21 + Math.sin(elapsed * 5) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Weak Points: Twin Giant Red-Ringed Underwing Pods & Central Turret with Red Crosshair Reticles
+      for (let w = 0; w < en.weakPoints.length; w++) {
+        const wp = en.weakPoints[w];
+        const wx = wp.offsetX;
+        const wy = wp.offsetY;
+        if (w !== 1) {
+          // Giant grey-olive underwing pod with crimson hazard band
+          ctx.fillStyle = wp.destroyed ? "#24211f" : wp.hitFlash > 0 ? "#ffffff" : "#788074";
+          ctx.strokeStyle = "#161a14";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(wx, wy, 19, 10.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (!wp.destroyed && wp.hitFlash <= 0) {
+            ctx.fillStyle = "#c93f32";
+            ctx.fillRect(wx - 11, wy - 9.5, 4, 19);
+          }
+        }
+        if (!wp.destroyed) {
+          const r = 19 + Math.sin(elapsed * 6.5 + w) * 2.5;
+          ctx.strokeStyle = wp.hitFlash > 0 ? "#ffffff" : "#ff4b42";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(wx, wy, r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(wx, wy - r - 6);
+          ctx.lineTo(wx, wy - r + 4);
+          ctx.moveTo(wx, wy + r - 4);
+          ctx.lineTo(wx, wy + r + 6);
+          ctx.moveTo(wx - r - 6, wy);
+          ctx.lineTo(wx - r + 4, wy);
+          ctx.moveTo(wx + r - 4, wy);
+          ctx.lineTo(wx + r + 6, wy);
+          ctx.stroke();
+
+          const pct = Math.max(0, wp.hp / wp.maxHp);
+          ctx.fillStyle = "rgba(10, 12, 14, 0.85)";
+          ctx.fillRect(wx - 18, wy - 31, 36, 5);
+          ctx.fillStyle = "#ffd65c";
+          ctx.fillRect(wx - 17, wy - 30, 34 * pct, 3);
+        }
+      }
+
+      ctx.restore();
+      drawBossTacticalHud(en);
+      return;
+    }
 
     // Swept giant upper & lower wings (top-side & bottom-side tactical profile)
     ctx.fillStyle = en.hitFlash > 0 ? "#ffffff" : spec.bot;
@@ -5013,104 +5354,664 @@
     ctx.restore();
   }
 
-  function drawDogfightEntities() {
-    // Player tracer rounds, cannons, rapid plasma & rockets
-    for (const b of playerBullets) {
-      if (b.isRocket) {
-        ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.fillStyle = "#ffae42";
-        ctx.beginPath();
-        ctx.arc(-8, 0, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#d9d4c5";
-        ctx.fillRect(-8, -3, 16, 6);
-        ctx.fillStyle = "#b6342c";
-        ctx.beginPath();
-        ctx.moveTo(8, -4);
-        ctx.lineTo(15, 0);
-        ctx.lineTo(8, 4);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      } else if (b.style === "cannon") {
-        ctx.fillStyle = "#79a8ff";
-        ctx.fillRect(b.x - 11, b.y - 3, 22, 6);
-        ctx.fillStyle = "#e8f2ff";
-        ctx.fillRect(b.x - 2, b.y - 1.5, 10, 3);
-      } else if (b.style === "rapid") {
-        ctx.fillStyle = "#5ce6d0";
-        ctx.fillRect(b.x - 10, b.y - 1.5, 20, 3);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(b.x, b.y - 0.8, 8, 1.6);
-      } else {
-        ctx.fillStyle = b.style === "spread" ? "#ff9e5e" : "#ffe588";
-        ctx.fillRect(b.x - 9, b.y - 1.6, 18, 3.2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(b.x, b.y - 0.8, 7, 1.6);
-      }
+  function drawStyledPlayerBullet2D(b) {
+    const ang = Math.atan2(b.vy || 0, b.vx || 1);
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(ang);
+
+    if (b.isRocket) {
+      // Layered exhaust flame
+      const fl = 9 + Math.sin(elapsed * 48) * 3;
+      const g = ctx.createRadialGradient(-10, 0, 1, -10, 0, 13);
+      g.addColorStop(0, "rgba(255, 245, 210, 0.95)");
+      g.addColorStop(0.45, "rgba(255, 138, 42, 0.7)");
+      g.addColorStop(1, "rgba(255, 90, 24, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(-10, 0, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ff7c29";
+      ctx.beginPath();
+      ctx.moveTo(-8, -3.5);
+      ctx.lineTo(-8 - fl, 0);
+      ctx.lineTo(-8, 3.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tail fins
+      ctx.fillStyle = "#485058";
+      ctx.fillRect(-9, -6, 5, 12);
+      // Metallic body + red stripe + warhead
+      ctx.fillStyle = "#e0dbd0";
+      ctx.fillRect(-8, -3.2, 16, 6.4);
+      ctx.fillStyle = "#d43b2c";
+      ctx.fillRect(2, -3.2, 3, 6.4);
+      ctx.beginPath();
+      ctx.moveTo(8, -3.8);
+      ctx.lineTo(16, 0);
+      ctx.lineTo(8, 3.8);
+      ctx.closePath();
+      ctx.fill();
+    } else if (b.style === "cannon") {
+      // Blue aura + tapered wake + metallic shell + orbiting energy rings
+      const g = ctx.createRadialGradient(2, 0, 2, 2, 0, 16);
+      g.addColorStop(0, "rgba(180, 224, 255, 0.85)");
+      g.addColorStop(0.5, "rgba(92, 162, 255, 0.35)");
+      g.addColorStop(1, "rgba(92, 162, 255, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(2, 0, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(95, 160, 255, 0.72)";
+      ctx.beginPath();
+      ctx.moveTo(-22, 0);
+      ctx.lineTo(-2, -4.5);
+      ctx.lineTo(-2, 4.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#26446e";
+      ctx.fillRect(-7, -3.8, 16, 7.6);
+      ctx.beginPath();
+      ctx.moveTo(9, -3.8);
+      ctx.lineTo(16, 0);
+      ctx.lineTo(9, 3.8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#8cc2ff";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(2, 0, 3, 7, Math.sin(elapsed * 14) * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f2f8ff";
+      ctx.fillRect(-3, -1.7, 13, 3.4);
+    } else if (b.style === "spread") {
+      // Incendiary dart with fiery wake
+      ctx.fillStyle = "rgba(255, 120, 44, 0.78)";
+      ctx.beginPath();
+      ctx.moveTo(-19, 0);
+      ctx.lineTo(0, -3.6);
+      ctx.lineTo(0, 3.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#6e2912";
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(1, -5);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(1, 5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#fff8db";
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(1, -2.2);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(1, 2.2);
+      ctx.closePath();
+      ctx.fill();
+    } else if (b.style === "rapid") {
+      // Hyper-velocity cyan needle
+      ctx.fillStyle = "rgba(71, 250, 224, 0.72)";
+      ctx.beginPath();
+      ctx.moveTo(-22, 0);
+      ctx.lineTo(4, -2.2);
+      ctx.lineTo(4, 2.2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#1b5961";
+      ctx.fillRect(1, -2.2, 11, 4.4);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-2, -1.1, 13, 2.2);
+    } else {
+      // .50 CAL golden brass tracer
+      ctx.fillStyle = "rgba(255, 208, 84, 0.76)";
+      ctx.beginPath();
+      ctx.moveTo(-18, 0);
+      ctx.lineTo(2, -2.6);
+      ctx.lineTo(2, 2.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#d89b3c";
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(4, -2.6);
+      ctx.lineTo(-2, -2.4);
+      ctx.lineTo(-2, 2.4);
+      ctx.lineTo(4, 2.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-1, -1.2, 9, 2.4);
+    }
+    ctx.restore();
+  }
+
+  function drawZeroEnemy2D(x, y, phase, hitFlash, scale = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const greenTop = hitFlash ? "#ffffff" : "#1b3c2f";
+    const greenDark = hitFlash ? "#eeeeee" : "#12261e";
+    const bellyGrey = hitFlash ? "#f5f5f5" : "#8f9e99";
+    const cowlBlack = hitFlash ? "#ffffff" : "#111519";
+
+    // Far/upper wing (visible in 2.5D bank)
+    ctx.fillStyle = greenTop;
+    ctx.strokeStyle = "#0b1612";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-10, -4);
+    ctx.lineTo(-6, -21);
+    ctx.quadraticCurveTo(-1, -24, 4, -20);
+    ctx.lineTo(5, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Far wing yellow IFF leading edge + Hinomaru
+    if (!hitFlash) {
+      ctx.fillStyle = "#f2b22e";
+      ctx.fillRect(-10.5, -14, 2.5, 9);
+      ctx.fillStyle = "#f2f5f5";
+      ctx.beginPath();
+      ctx.ellipse(-1.5, -16, 4.6, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#c81f25";
+      ctx.beginPath();
+      ctx.ellipse(-1.5, -16, 3.4, 2.3, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // Enemy projectiles (tracers, twin lasers, artillery bombs, homing missiles)
-    for (const eb of enemyBullets) {
-      if (eb.kind === "bomb") {
-        ctx.save();
-        ctx.translate(eb.x, eb.y);
-        ctx.fillStyle = "#2b2e33";
-        ctx.strokeStyle = "#ff8f42";
-        ctx.lineWidth = 2;
+    // Rounded vertical tail fin with twin royal-blue stripes & "X-133"
+    ctx.fillStyle = greenDark;
+    ctx.beginPath();
+    ctx.moveTo(15, -2);
+    ctx.lineTo(18, -12);
+    ctx.quadraticCurveTo(22, -16.5, 26, -13);
+    ctx.lineTo(27.5, -1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.fillStyle = "#1952a6";
+      ctx.fillRect(16.8, -5.8, 9.8, 1.5);
+      ctx.fillRect(16.2, -3.5, 10.6, 1.5);
+      ctx.fillStyle = "#eca92d";
+      ctx.font = "900 5.2px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("X-133", 21.8, -8.2);
+    }
+
+    // Two-tone fuselage (glossy IJN dark green upper + pale ash-grey belly)
+    const fuseGrad = ctx.createLinearGradient(0, -8, 0, 8);
+    fuseGrad.addColorStop(0, greenTop);
+    fuseGrad.addColorStop(0.58, greenDark);
+    fuseGrad.addColorStop(0.62, bellyGrey);
+    fuseGrad.addColorStop(1, bellyGrey);
+    ctx.fillStyle = fuseGrad;
+    ctx.beginPath();
+    ctx.moveTo(27, 1);
+    ctx.quadraticCurveTo(16, -6.5, -15, -7.2);
+    ctx.lineTo(-15, 7.2);
+    ctx.quadraticCurveTo(14, 6.5, 27, 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Fuselage Hinomaru (crimson red + crisp white ring)
+    if (!hitFlash) {
+      ctx.fillStyle = "#f2f5f5";
+      ctx.beginPath();
+      ctx.arc(3, 0.2, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#c81f25";
+      ctx.beginPath();
+      ctx.arc(3, 0.2, 4.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Blunt glossy jet-black radial engine cowling + silver spinner
+    ctx.fillStyle = cowlBlack;
+    ctx.beginPath();
+    ctx.roundRect(-24.5, -7.4, 10.2, 14.8, 3.2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = hitFlash ? "#ffffff" : "#d8dfe5";
+    ctx.beginPath();
+    ctx.moveTo(-24.5, -3);
+    ctx.lineTo(-29.5, 0);
+    ctx.lineTo(-24.5, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Multi-frame greenhouse canopy + antenna mast
+    ctx.fillStyle = hitFlash ? "#ffffff" : "#9bd4e6";
+    ctx.beginPath();
+    ctx.moveTo(-10, -6.4);
+    ctx.quadraticCurveTo(-3, -13.5, 5, -6.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (!hitFlash) {
+      ctx.strokeStyle = "#162d24";
+      ctx.lineWidth = 1.1;
+      [-6.5, -2.8, 1].forEach((rx) => {
         ctx.beginPath();
-        ctx.ellipse(0, 0, 8, 5.5, 0.35, 0, Math.PI * 2);
+        ctx.moveTo(rx, -6.5);
+        ctx.lineTo(rx, -10.5);
+        ctx.stroke();
+      });
+      ctx.strokeStyle = "#16191c";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(5.5, -6.2);
+      ctx.lineTo(4.0, -13.5);
+      ctx.stroke();
+    }
+
+    // Near/lower wing with yellow IFF leading edge, red wing-walk box & Hinomaru
+    ctx.fillStyle = greenTop;
+    ctx.strokeStyle = "#0b1612";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-11, 2.5);
+    ctx.lineTo(-7, 20.5);
+    ctx.quadraticCurveTo(-1, 23.5, 4, 19.5);
+    ctx.lineTo(6, 2.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.fillStyle = "#f2b22e";
+      ctx.fillRect(-11.2, 5.5, 2.6, 10);
+      ctx.strokeStyle = "#c82628";
+      ctx.lineWidth = 1.0;
+      ctx.strokeRect(-6.5, 4.2, 8.5, 6.2);
+      ctx.fillStyle = "#f2f5f5";
+      ctx.beginPath();
+      ctx.ellipse(-1.5, 16, 4.8, 3.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#c81f25";
+      ctx.beginPath();
+      ctx.ellipse(-1.5, 16, 3.5, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Spinning 3-blade propeller + blur
+    const blade = 15 * Math.sin(elapsed * 48 + (phase || 0));
+    ctx.strokeStyle = "rgba(242, 184, 54, 0.35)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(-26.5, 0, 2.2, 15.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#16191c";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-26.5, -blade);
+    ctx.lineTo(-26.5, blade);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBf109Enemy2D(x, y, phase, hitFlash, scale = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const olive = hitFlash ? "#ffffff" : "#364036";
+    const sage = hitFlash ? "#f2f2f2" : "#909782";
+    const belly = hitFlash ? "#f5f5f5" : "#92a6ae";
+    const yellow = hitFlash ? "#ffffff" : "#f5b618";
+
+    const drawCross2D = (cx, cy, s) => {
+      const a = s * 0.44;
+      const p = s * 0.16;
+      ctx.fillStyle = "#f2f4f2";
+      ctx.fillRect(cx - s, cy - a * 0.5 - p, s * 2, a + p * 2);
+      ctx.fillRect(cx - a * 0.5 - p, cy - s, a + p * 2, s * 2);
+      ctx.fillStyle = "#141618";
+      ctx.fillRect(cx - s * 0.92, cy - a * 0.5, s * 1.84, a);
+      ctx.fillRect(cx - a * 0.5, cy - s * 0.92, a, s * 1.84);
+    };
+
+    // Far/upper straight-tapered wing with squared-off yellow tip + Balkenkreuz
+    ctx.fillStyle = olive;
+    ctx.strokeStyle = "#141814";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-10, -3);
+    ctx.lineTo(-6, -22);
+    ctx.lineTo(1, -22);
+    ctx.lineTo(4, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.fillStyle = sage;
+      ctx.beginPath();
+      ctx.moveTo(-8, -11);
+      ctx.lineTo(-6.5, -18);
+      ctx.lineTo(1.5, -18);
+      ctx.lineTo(2.5, -11);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = yellow;
+      ctx.beginPath();
+      ctx.moveTo(-6.5, -18);
+      ctx.lineTo(-6, -22);
+      ctx.lineTo(1, -22);
+      ctx.lineTo(1.5, -18);
+      ctx.closePath();
+      ctx.fill();
+
+      drawCross2D(-2.5, -14.5, 3.4);
+    }
+
+    // Tailwheel
+    ctx.fillStyle = "#181c1e";
+    ctx.beginPath();
+    ctx.arc(22, 4.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Vertical tail fin (olive-sage front + bright yellow rudder)
+    ctx.fillStyle = sage;
+    ctx.beginPath();
+    ctx.moveTo(15, -2);
+    ctx.lineTo(18.5, -12.5);
+    ctx.quadraticCurveTo(22.5, -15.8, 26.2, -12.5);
+    ctx.lineTo(27.2, -1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.fillStyle = yellow;
+      ctx.beginPath();
+      ctx.moveTo(22.2, -14.2);
+      ctx.quadraticCurveTo(25.8, -13.8, 26.8, -8);
+      ctx.lineTo(27.2, -1);
+      ctx.lineTo(22.2, -1);
+      ctx.closePath();
+      ctx.fill();
+      drawCross2D(19.5, -8.5, 2.2);
+    }
+
+    // Fuselage (splinter camo rear + vibrant yellow nose + chin radiator)
+    const fuseGrad = ctx.createLinearGradient(0, -7, 0, 7);
+    fuseGrad.addColorStop(0, olive);
+    fuseGrad.addColorStop(0.55, sage);
+    fuseGrad.addColorStop(0.65, belly);
+    fuseGrad.addColorStop(1, belly);
+    ctx.fillStyle = fuseGrad;
+    ctx.beginPath();
+    ctx.moveTo(27, 0.5);
+    ctx.lineTo(10, -5.5);
+    ctx.lineTo(-21, -6.2);
+    ctx.lineTo(-21, 5.2);
+    ctx.lineTo(-10, 7.6);
+    ctx.lineTo(12, 5.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      // Vibrant yellow nose cowling + boxy chin radiator
+      ctx.fillStyle = yellow;
+      ctx.beginPath();
+      ctx.moveTo(-6, -6.0);
+      ctx.lineTo(-21, -6.2);
+      ctx.lineTo(-21, 5.2);
+      ctx.lineTo(-10, 7.6);
+      ctx.lineTo(-6, 5.8);
+      ctx.closePath();
+      ctx.fill();
+
+      // White "14" + Balkenkreuz + small X badge
+      ctx.fillStyle = "#e0e4de";
+      ctx.font = "900 7px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("14", 2.5, 2.6);
+      drawCross2D(10.5, 0.2, 4.0);
+      ctx.fillStyle = "#161a1c";
+      ctx.beginPath();
+      ctx.arc(16.8, 0.4, 2.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Dark conical spinner + propeller blur
+    ctx.fillStyle = hitFlash ? "#ffffff" : "#15191b";
+    ctx.beginPath();
+    ctx.moveTo(-21, -4.0);
+    ctx.lineTo(-28.5, 0);
+    ctx.lineTo(-21, 4.0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Angular boxy Bf 109E canopy + L-antenna mast
+    ctx.fillStyle = hitFlash ? "#ffffff" : "#9bd0de";
+    ctx.beginPath();
+    ctx.moveTo(-8, -5.8);
+    ctx.lineTo(-5, -10.8);
+    ctx.lineTo(4.5, -10.8);
+    ctx.lineTo(7, -5.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.strokeStyle = "#161a1c";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(8.5, -5.6);
+      ctx.lineTo(7.2, -13);
+      ctx.lineTo(9.2, -13);
+      ctx.stroke();
+    }
+
+    // Near/lower straight-tapered wing with squared-off yellow tip + Balkenkreuz
+    ctx.fillStyle = olive;
+    ctx.strokeStyle = "#141814";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-10, 2.5);
+    ctx.lineTo(-6, 22);
+    ctx.lineTo(1, 22);
+    ctx.lineTo(4, 2.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.fillStyle = sage;
+      ctx.beginPath();
+      ctx.moveTo(-8, 11);
+      ctx.lineTo(-6.5, 18);
+      ctx.lineTo(1.5, 18);
+      ctx.lineTo(2.5, 11);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = yellow;
+      ctx.beginPath();
+      ctx.moveTo(-6.5, 18);
+      ctx.lineTo(-6, 22);
+      ctx.lineTo(1, 22);
+      ctx.lineTo(1.5, 18);
+      ctx.closePath();
+      ctx.fill();
+
+      drawCross2D(-2.5, 14.5, 3.5);
+    }
+
+    const blade = 14.5 * Math.sin(elapsed * 52 + (phase || 0));
+    ctx.strokeStyle = "rgba(220, 228, 232, 0.25)";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(-24, 0, 2.0, 15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#16191c";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-24, -blade);
+    ctx.lineTo(-24, blade);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawDogfightEntities() {
+    // Player tracer rounds, spread darts, 20mm cannons, rapid needles & rockets
+    for (const b of playerBullets) {
+      drawStyledPlayerBullet2D(b);
+    }
+
+    // Enemy projectiles (high-contrast tracers, spinning artillery orbs, twin lasers, WWII bombs, homing missiles)
+    for (const eb of enemyBullets) {
+      const ang = Math.atan2(eb.vy || 0, eb.vx || -1);
+      ctx.save();
+      ctx.translate(eb.x, eb.y);
+      ctx.rotate(ang);
+
+      if (eb.kind === "bomb") {
+        // WWII aerial bomb aligned to gravity arc (no rocket flame!)
+        ctx.fillStyle = "#454d58";
+        ctx.fillRect(-11, -5.5, 4.5, 11);
+        ctx.fillStyle = "#2a2f36";
+        ctx.strokeStyle = "#ff5a24";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(2, 0, 8.5, 5.2, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.restore();
+        ctx.fillStyle = "#ff6a2b";
+        ctx.fillRect(3, -4.8, 2.6, 9.6);
       } else if (eb.kind === "missile") {
-        ctx.save();
-        ctx.translate(eb.x, eb.y);
-        ctx.fillStyle = "#ffae42";
+        const fl = 8 + Math.sin(elapsed * 46) * 3;
+        ctx.fillStyle = "#ff4e26";
         ctx.beginPath();
-        ctx.arc(8, 0, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#c9483b";
-        ctx.fillRect(-9, -3, 16, 6);
-        ctx.fillStyle = "#fff";
-        ctx.beginPath();
-        ctx.moveTo(-9, -3.5);
-        ctx.lineTo(-15, 0);
-        ctx.lineTo(-9, 3.5);
+        ctx.moveTo(-8, -3.5);
+        ctx.lineTo(-8 - fl, 0);
+        ctx.lineTo(-8, 3.5);
         ctx.closePath();
         ctx.fill();
-        ctx.restore();
-      } else if (eb.kind === "laser") {
-        ctx.fillStyle = "#ff4066";
-        ctx.fillRect(eb.x - 9, eb.y - 1.8, 18, 3.6);
-        ctx.fillStyle = "#ffdbe3";
-        ctx.fillRect(eb.x - 6, eb.y - 0.8, 8, 1.6);
-      } else if (eb.kind === "cannon") {
-        ctx.fillStyle = "#ff9d42";
+        ctx.fillStyle = "#3a2626";
+        ctx.fillRect(-9, -6, 4.5, 12);
+        ctx.fillStyle = "#8e2420";
+        ctx.fillRect(-8, -3.2, 16, 6.4);
+        ctx.fillStyle = "#ffc94d";
+        ctx.fillRect(2, -3.2, 2.8, 6.4);
+        ctx.fillStyle = "#2e2e34";
         ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 5.4, 0, Math.PI * 2);
+        ctx.moveTo(8, -3.6);
+        ctx.lineTo(15, 0);
+        ctx.lineTo(8, 3.6);
+        ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = "#fff2cc";
+        ctx.fillStyle = Math.sin(elapsed * 26) > 0 ? "#fff0a8" : "#ff3b2f";
         ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 2.2, 0, Math.PI * 2);
+        ctx.arc(15, 0, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (eb.kind === "laser") {
+        ctx.fillStyle = "#3b071a";
+        ctx.fillRect(-12, -3, 24, 6);
+        ctx.fillStyle = "#ff2868";
+        ctx.fillRect(-11, -2, 22, 4);
+        ctx.fillStyle = "#ffe4ef";
+        ctx.fillRect(-9, -0.9, 18, 1.8);
+      } else if (eb.kind === "cannon") {
+        ctx.fillStyle = "rgba(255, 108, 38, 0.72)";
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(0, -4);
+        ctx.lineTo(0, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#2a080d";
+        ctx.beginPath();
+        ctx.arc(0, 0, 6.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ff8429";
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ffc25c";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 8.2, 4.2, elapsed * 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#fff6d4";
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        ctx.fillStyle = "#ff5b49";
+        ctx.fillStyle = "rgba(255, 66, 56, 0.7)";
         ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 4.2, 0, Math.PI * 2);
+        ctx.moveTo(-13, 0);
+        ctx.lineTo(0, -3.2);
+        ctx.lineTo(0, 3.2);
+        ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = "#ffd9d2";
+        ctx.fillStyle = "#2a080d";
         ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 1.8, 0, Math.PI * 2);
+        ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ff3b3b";
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff2db";
+        ctx.beginPath();
+        ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.restore();
     }
 
     // 5 Enemy Warplane Categories (facing left)
     for (const en of enemies) {
       if (en.kind === "bomber") {
         drawBossAircraft(en);
+        continue;
+      }
+      if (en.kind === "scout") {
+        drawZeroEnemy2D(en.x, en.y, en.phase, en.hitFlash > 0, 1.02);
+        // Enemy health bar for damaged ships
+        if (en.hp < en.maxHp) {
+          const pct = Math.max(0, en.hp / en.maxHp);
+          ctx.fillStyle = "rgba(10, 12, 14, 0.85)";
+          ctx.fillRect(en.x - 19, en.y - 24, 38, 5);
+          ctx.fillStyle = "#ff5c4d";
+          ctx.fillRect(en.x - 18, en.y - 23, 36 * pct, 3);
+        }
+        continue;
+      }
+      if (en.kind === "interceptor") {
+        drawBf109Enemy2D(en.x, en.y, en.phase, en.hitFlash > 0, 0.98);
+        if (en.hp < en.maxHp) {
+          const pct = Math.max(0, en.hp / en.maxHp);
+          ctx.fillStyle = "rgba(10, 12, 14, 0.85)";
+          ctx.fillRect(en.x - 19, en.y - 24, 38, 5);
+          ctx.fillStyle = "#ff5c4d";
+          ctx.fillRect(en.x - 18, en.y - 23, 36 * pct, 3);
+        }
         continue;
       }
 
@@ -5386,6 +6287,7 @@
         })),
         playerBullets,
         enemyBullets,
+        muzzleFlash,
         particles,
         debris: enemyDebris,
         bgWar,
@@ -5406,10 +6308,7 @@
     } else {
       drawObstacles();
       for (const b of playerBullets) {
-        ctx.fillStyle = "#ffe588";
-        ctx.fillRect(b.x - 9, b.y - 1.6, 18, 3.2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(b.x, b.y - 0.8, 7, 1.6);
+        drawStyledPlayerBullet2D(b);
       }
     }
     drawCollectibles();
