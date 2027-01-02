@@ -990,7 +990,8 @@
         makeToggleField("Vibração de Câmera (Screen Shake)", "Tremor em impactos e explosões", s.shake, (v) => bridge.updateSave({ shake: v })),
         makeToggleField("Efeitos Atmosféricos Intensos", "Holofotes e flak ao fundo", s.fx, (v) => bridge.updateSave({ fx: v })),
         makeToggleField("Controles Mobile na Tela", "Analógico virtual e botões táteis", s.touchControls !== false, (v) => bridge.updateSave({ touchControls: v })),
-        makeToggleField("Auto-Tiro no Combate Aéreo", "Disparo contínuo automático", Boolean(s.autoFire), (v) => bridge.updateSave({ autoFire: v })),
+        makeToggleField("Tela Cheia (Salva)", "Mantém tela cheia ativada; alterável apenas em Configurações", Boolean(s.fullscreen), (v) => bridge.updateSave({ fullscreen: v })),
+        makeToggleField("Auto-Tiro Ativo", "Disparo contínuo no Combate Aéreo", Boolean(s.autoFire), (v) => bridge.updateSave({ autoFire: v })),
       ]),
     ]);
     inspectorContent.appendChild(el("div", { class: "card-grid wide" }, [card]));
@@ -1076,8 +1077,12 @@
       setOverridePath("physics", patch);
     };
 
-    const vitalsCard = makeCard("Blindagem & Dano do Jogador", "Balanceamento do combate aéreo", "VITAIS", [
+    const vitalsCard = makeCard("Blindagem, Agilidade & Loop 360°", "Velocidade, manobra no botão Loop/Q/E e resistência em combate", "VITAIS & VOO", [
       el("div", { class: "field-list" }, [
+        makeRangeField("Velocidade do Avião", "DOGFIGHT_MOVE_SPEED (padrão: 520)", p.DOGFIGHT_MOVE_SPEED || 520, 260, 740, 10, (v) => updP({ DOGFIGHT_MOVE_SPEED: v })),
+        makeRangeField("Raio do Loop 360°", "LOOP_RADIUS (padrão: 82)", p.LOOP_RADIUS || 82, 48, 125, 2, (v) => updP({ LOOP_RADIUS: v })),
+        makeRangeField("Duração do Loop (s)", "LOOP_DURATION (padrão: 0.72)", p.LOOP_DURATION || 0.72, 0.45, 1.2, 0.02, (v) => updP({ LOOP_DURATION: v })),
+        makeRangeField("Recarga do Loop (s)", "LOOP_COOLDOWN (padrão: 2.0)", p.LOOP_COOLDOWN || 2.0, 0.5, 5.0, 0.1, (v) => updP({ LOOP_COOLDOWN: v })),
         makeRangeField("Blindagem Máxima (HP)", "maxPlayerHp (padrão: 150)", p.maxPlayerHp, 60, 400, 10, (v) => updP({ maxPlayerHp: v })),
         makeRangeField("Dano por Acerto Inimigo", "PLAYER_HIT_DAMAGE (padrão: 33)", p.PLAYER_HIT_DAMAGE, 5, 100, 1, (v) => updP({ PLAYER_HIT_DAMAGE: v })),
       ]),
@@ -1085,6 +1090,7 @@
 
     const actionsCard = makeCard("Painel Tático ao Vivo (Sandbox)", "Ações instantâneas na partida em execução", "SANDBOX", [
       el("div", { class: "btn-row" }, [
+        el("button", { class: "tb-btn gold small", text: "↺ Testar Loop 360°", onclick: () => { bridge.triggerBackLoop(); } }),
         el("button", { class: "tb-btn primary small", text: "❤ Curar 100%", onclick: () => { bridge.healFull(); showToast("Blindagem restaurada!"); } }),
         el("button", { class: "tb-btn small", text: "🛡 Ativar Escudo", onclick: () => { bridge.setShield(true); showToast("Escudo ativado!"); } }),
         el("button", { class: "tb-btn small", text: "🚀 +5 Foguetes", onclick: () => { bridge.setRockets((cat.runtime.rockets || 0) + 5); showToast("Foguetes abastecidos!"); } }),

@@ -43,9 +43,14 @@
   const classicFlapBtn = document.getElementById("classicFlapBtn");
   const autoFireToggleBtn = document.getElementById("autoFireToggleBtn");
   const dogfightActionPad = document.getElementById("dogfightActionPad");
+  const dogfightLoopBtn = document.getElementById("dogfightLoopBtn");
+  const touchLoopLabel = document.getElementById("touchLoopLabel");
   const dogfightRocketBtn = document.getElementById("dogfightRocketBtn");
   const touchRocketCount = document.getElementById("touchRocketCount");
   const dogfightFireBtn = document.getElementById("dogfightFireBtn");
+  const classicActionPad = document.getElementById("classicActionPad");
+  const classicLoopBtn = document.getElementById("classicLoopBtn");
+  const touchClassicLoopLabel = document.getElementById("touchClassicLoopLabel");
   const classicFireBtn = document.getElementById("classicFireBtn");
 
   const phaseBanner = document.getElementById("phaseBanner");
@@ -107,6 +112,7 @@
   const settingShakeToggle = document.getElementById("settingShakeToggle");
   const settingFxToggle = document.getElementById("settingFxToggle");
   const settingTouchControlsToggle = document.getElementById("settingTouchControlsToggle");
+  const settingFullscreenToggle = document.getElementById("settingFullscreenToggle");
   const resetProgressBtn = document.getElementById("resetProgressBtn");
 
   const readyOverlay = document.getElementById("readyOverlay");
@@ -147,10 +153,25 @@
 
   // Physics & horizontal widescreen constants (mutable via Central de Edição / Studio)
   let GRAVITY = 1120;
-  let FLAP_IMPULSE = -365;
+  let FLAP_IMPULSE = -378;
   let MAX_FALL_SPEED = 560;
   let OBSTACLE_WIDTH = 78;
   let OBSTACLE_SPACING = 310;
+  let DOGFIGHT_MOVE_SPEED = 520;
+  let DOGFIGHT_ACCEL = 20;
+  let DOGFIGHT_DRAG = 10.5;
+  let LOOP_DURATION = 0.72;
+  let LOOP_COOLDOWN = 2.0;
+  let LOOP_RADIUS = 82;
+
+  // Strict platform input detection: Mobile = touch controls (analog + buttons only), PC = keyboard only
+  function isTouchMobileDevice() {
+    return Boolean(
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+        (navigator.maxTouchPoints || 0) > 0 ||
+        "ontouchstart" in window
+    );
+  }
 
   // 5 Historical WWII Stages
   const STAGES = [
@@ -563,6 +584,7 @@
       fx: true,
       touchControls: true,
       autoFire: false,
+      fullscreen: false,
     };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -1156,13 +1178,48 @@
   const plane = {
     x: 240,
     y: PLAY_H * 0.46,
+    vx: 0,
     vy: 0,
     rotation: 0,
     crashRoll: 0,
     propPhase: 0,
     radiusX: 24,
     radiusY: 12,
+    flight: {
+      gLoad: 0,
+      bankRoll: 0,
+      throttle: 0.5,
+    },
+    loop: {
+      active: false,
+      timer: 0,
+      duration: 0.72,
+      cooldown: 0,
+      radius: 82,
+      centerX: 240,
+      centerY: PLAY_H * 0.46,
+      driftBack: 0,
+      progress: 0,
+      trailTimer: 0,
+    },
   };
+
+  function resetPlaneFlightState() {
+    plane.vx = 0;
+    plane.vy = 0;
+    plane.flight.gLoad = 0;
+    plane.flight.bankRoll = 0;
+    plane.flight.throttle = 0.5;
+    plane.loop.active = false;
+    plane.loop.timer = 0;
+    plane.loop.cooldown = 0;
+    plane.loop.progress = 0;
+    plane.loop.trailTimer = 0;
+  }
+
+  function isPlaneInLoopFlip() {
+    return Boolean(plane.loop && plane.loop.active);
+  }
 
   let obstacles = [];
   let collectibles = [];
@@ -1792,6 +1849,9 @@
     settingShakeToggle.checked = saveData.shake;
     settingFxToggle.checked = saveData.fx;
     settingTouchControlsToggle.checked = saveData.touchControls !== false;
+    if (settingFullscreenToggle) {
+      settingFullscreenToggle.checked = Boolean(saveData.fullscreen);
+    }
   }
 
   function updatePauseUI() {
@@ -1820,7 +1880,8 @@
   }
 
   function syncMobileControlsVisibility() {
-    const showControls = saveData.touchControls !== false && state === "playing";
+    const mobileDevice = isTouchMobileDevice();
+    const showControls = mobileDevice && saveData.touchControls !== false && state === "playing";
     mobileControlsLayer.classList.toggle("hidden", !showControls);
 
     const isDogfight = activeMode === "dogfight";
@@ -1828,7 +1889,8 @@
     dogfightActionPad.classList.toggle("hidden", !(showControls && isDogfight));
     autoFireToggleBtn.classList.toggle("hidden", !(showControls && isDogfight));
     classicFlapBtn.classList.toggle("hidden", !(showControls && !isDogfight));
-    classicFireBtn.classList.toggle("hidden", !(showControls && !isDogfight));
+    if (classicActionPad) classicActionPad.classList.toggle("hidden", !(showControls && !isDogfight));
+    else classicFireBtn.classList.toggle("hidden", !(showControls && !isDogfight));
 
     const autoOn = Boolean(saveData.autoFire);
     autoFireToggleBtn.classList.toggle("active", autoOn);
@@ -2090,7 +2152,7 @@
     // Park player warbird on the WWII airfield runway ready for automatic takeoff
     plane.x = 128;
     plane.y = PLAY_H - 22;
-    plane.vy = 0;
+    resetPlaneFlightState();
     plane.rotation = -0.09;
     plane.crashRoll = 0;
     planeDestroyed = false;
@@ -2125,10 +2187,12 @@
         ? `Meta: abata ${waveTarget} inimigos (e o chefe!) para avançar.`
         : "Fase Final Infinita: enfrente todos os esquadrões e acumule moedas!";
       if (readyControlsLine) {
-        readyControlsLine.innerHTML =
-          `<kbd class="go-keycap">WASD</kbd> / <kbd class="go-keycap">Setas</kbd> voa <span class="ready-dot">·</span> ` +
-          `<kbd class="go-keycap">Espaço</kbd> / Clique atira <span class="ready-dot">·</span> ` +
-          `<kbd class="go-keycap">Shift</kbd> foguete.`;
+        readyControlsLine.innerHTML = isTouchMobileDevice()
+          ? `<strong>Analógico</strong> voa <span class="ready-dot">·</span> <strong>Botões</strong> atiram, foguete e loop ↺.`
+          : `<kbd class="go-keycap">WASD</kbd>/<kbd class="go-keycap">Setas</kbd> voa <span class="ready-dot">·</span> ` +
+            `<kbd class="go-keycap">Espaço</kbd> atira <span class="ready-dot">·</span> ` +
+            `<kbd class="go-keycap">Shift</kbd> foguete <span class="ready-dot">·</span> ` +
+            `<kbd class="go-keycap">Q</kbd>/<kbd class="go-keycap">E</kbd> loop.`;
       }
     } else {
       readyStageTag.textContent = `VOO RASANTE · FASE ${st.id} (${st.name.toUpperCase()})`;
@@ -2136,9 +2200,11 @@
         ? `Meta: atravesse ${st.targetSectors} setores para avançar.`
         : "Modo Infinito: quebre barreiras, abata inimigos e junte moedas!";
       if (readyControlsLine) {
-        readyControlsLine.innerHTML =
-          `<kbd class="go-keycap">Espaço</kbd> / Clique sobe <span class="ready-dot">·</span> ` +
-          `<kbd class="go-keycap">F</kbd> / <kbd class="go-keycap">Shift</kbd> atira nos obstáculos.`;
+        readyControlsLine.innerHTML = isTouchMobileDevice()
+          ? `Botão <strong>SUBIR</strong> voa <span class="ready-dot">·</span> <strong>ATIRAR</strong> dispara <span class="ready-dot">·</span> <strong>LOOP ↺</strong> gira 360°.`
+          : `<kbd class="go-keycap">Espaço</kbd>/<kbd class="go-keycap">W</kbd> sobe <span class="ready-dot">·</span> ` +
+            `<kbd class="go-keycap">F</kbd>/<kbd class="go-keycap">Shift</kbd> atira <span class="ready-dot">·</span> ` +
+            `<kbd class="go-keycap">Q</kbd>/<kbd class="go-keycap">E</kbd> loop.`;
       }
     }
 
@@ -2178,8 +2244,9 @@
     takeoff.gearDeploy = 0;
     plane.x = targetX;
     plane.y = targetY;
-    plane.vy = 0;
+    resetPlaneFlightState();
     plane.rotation = 0;
+    updateLoopButtonUI();
 
     state = "playing";
     syncMobileControlsVisibility();
@@ -2718,6 +2785,108 @@
     });
   }
 
+  function updateLoopButtonUI() {
+    const lp = plane.loop;
+    const cooling = !lp.active && lp.cooldown > 0;
+    const lbl = lp.active ? "360°!" : cooling ? `${lp.cooldown.toFixed(1)}s` : "LOOP";
+    if (dogfightLoopBtn) {
+      dogfightLoopBtn.classList.toggle("cooling", cooling);
+      dogfightLoopBtn.classList.toggle("active-loop", lp.active);
+    }
+    if (classicLoopBtn) {
+      classicLoopBtn.classList.toggle("cooling", cooling);
+      classicLoopBtn.classList.toggle("active-loop", lp.active);
+    }
+    if (touchLoopLabel) setTextCached(touchLoopLabel, "loopBtnLbl", lbl);
+    if (touchClassicLoopLabel) setTextCached(touchClassicLoopLabel, "classicLoopBtnLbl", lbl);
+  }
+
+  function startBackLoop() {
+    if (state !== "playing") return false;
+    const lp = plane.loop;
+    if (lp.active || lp.cooldown > 0) return false;
+
+    const availTop = Math.max(46, (plane.y - 44) * 0.5);
+    const radius = Math.max(48, Math.min(LOOP_RADIUS, availTop));
+    lp.active = true;
+    lp.timer = 0;
+    lp.duration = LOOP_DURATION;
+    lp.radius = radius;
+    lp.centerX = plane.x;
+    lp.centerY = plane.y - radius;
+    lp.driftBack = activeMode === "dogfight" ? Math.min(68, Math.max(0, plane.x - 95)) : 0;
+    lp.progress = 0;
+    lp.trailTimer = 0;
+
+    emitExhaust(10, true);
+    addFloatingText(plane.x, plane.y - 26, "LOOP 360°!", "#8fe8ff");
+    sfx.playThrottle();
+    updateLoopButtonUI();
+    return true;
+  }
+
+  function updateBackLoop(dt) {
+    const lp = plane.loop;
+    if (lp.cooldown > 0 && !lp.active) {
+      lp.cooldown = Math.max(0, lp.cooldown - dt);
+      updateLoopButtonUI();
+    }
+    if (!lp.active) return false;
+
+    lp.timer += dt;
+    const rawT = Math.min(1, lp.timer / Math.max(0.25, lp.duration));
+    const smoothT = 0.5 - 0.5 * Math.cos(rawT * Math.PI);
+    const u = rawT * 0.45 + smoothT * 0.55;
+    lp.progress = u;
+
+    const theta = u * Math.PI * 2;
+    const prevX = plane.x;
+    const prevY = plane.y;
+
+    const targetX = lp.centerX + Math.sin(theta) * lp.radius - lp.driftBack * u;
+    const targetY = lp.centerY + Math.cos(theta) * lp.radius;
+
+    const minX = activeMode === "dogfight" ? 46 : 96;
+    const maxX = activeMode === "dogfight" ? W * 0.72 : 360;
+    plane.x = Math.max(minX, Math.min(maxX, targetX));
+    plane.y = Math.max(36, Math.min(PLAY_H - 26, targetY));
+    plane.vx = (plane.x - prevX) / Math.max(0.001, dt);
+    plane.vy = (plane.y - prevY) / Math.max(0.001, dt);
+    plane.rotation = -theta;
+
+    lp.trailTimer -= dt;
+    if (lp.trailTimer <= 0 && particles.length < MAX_PARTICLES - 12) {
+      lp.trailTimer = 0.018;
+      const cos = Math.cos(plane.rotation);
+      const sin = Math.sin(plane.rotation);
+      const tailX = plane.x - cos * 24;
+      const tailY = plane.y - sin * 24;
+      particles.push({
+        x: tailX,
+        y: tailY,
+        vx: -95 + (Math.random() - 0.5) * 18,
+        vy: (Math.random() - 0.5) * 16,
+        size: 5.0 + Math.random() * 2.2,
+        life: 0,
+        maxLife: 0.44,
+        color: "#d8d8d8",
+        gravity: 0,
+      });
+    }
+
+    if (rawT >= 1) {
+      lp.active = false;
+      lp.progress = 0;
+      lp.cooldown = LOOP_COOLDOWN;
+      plane.rotation = 0;
+      plane.vx = activeMode === "dogfight" ? 110 : 0;
+      plane.vy = activeMode === "classic" ? -90 : 0;
+      emitExhaust(7, true);
+      updateLoopButtonUI();
+    }
+    return true;
+  }
+
   function flap() {
     if (state === "ready") {
       beginFlight();
@@ -2729,7 +2898,7 @@
       }
       return;
     }
-    if (state !== "playing") return;
+    if (state !== "playing" || plane.loop.active) return;
 
     plane.vy = FLAP_IMPULSE;
     emitExhaust(6, true);
@@ -2897,7 +3066,7 @@
   }
 
   function handleCollision() {
-    if (studioGodMode) {
+    if (studioGodMode || isPlaneInLoopFlip()) {
       if (plane.y + plane.radiusY >= PLAY_H) {
         plane.y = PLAY_H - plane.radiusY - 6;
         plane.vy = Math.min(plane.vy, -240);
@@ -3281,15 +3450,22 @@
 
   function firePlayerWeapons() {
     if (fireCooldown > 0 || state !== "playing" || activeMode !== "dogfight") return;
+    if (isPlaneInLoopFlip()) return;
     const spec = WEAPON_SYSTEMS[activeWeapon] || WEAPON_SYSTEMS.standard;
     fireCooldown = spec.cooldown;
 
+    const baseAim = plane.rotation * 0.18;
+    const aimCos = Math.cos(baseAim);
+    const aimSin = Math.sin(baseAim);
+    const perpX = -aimSin;
+    const perpY = aimCos;
     const muzzleX = plane.x + 28;
     const muzzleY = plane.y + 2;
     const baseDmg = getBulletDamage();
 
     if (activeWeapon === "spread") {
-      for (const ang of [-0.18, 0, 0.18]) {
+      for (const offsetAng of [-0.18, 0, 0.18]) {
+        const ang = baseAim + offsetAng;
         playerBullets.push({
           x: muzzleX,
           y: muzzleY,
@@ -3306,10 +3482,10 @@
     } else if (activeWeapon === "cannon") {
       for (const dy of [-7, 7]) {
         playerBullets.push({
-          x: muzzleX,
-          y: muzzleY + dy,
-          vx: 720,
-          vy: 0,
+          x: muzzleX + perpX * dy,
+          y: muzzleY + perpY * dy,
+          vx: aimCos * 720,
+          vy: aimSin * 720,
           damage: baseDmg * 2,
           style: "cannon",
           isRocket: false,
@@ -3320,11 +3496,12 @@
       sfx.playEnemyHit();
     } else if (activeWeapon === "rapid") {
       const jitter = (Math.random() - 0.5) * 0.08;
+      const ang = baseAim + jitter;
       playerBullets.push({
         x: muzzleX,
         y: muzzleY + (Math.random() - 0.5) * 6,
-        vx: Math.cos(jitter) * 920,
-        vy: Math.sin(jitter) * 920,
+        vx: Math.cos(ang) * 920,
+        vy: Math.sin(ang) * 920,
         damage: baseDmg,
         style: "rapid",
         isRocket: false,
@@ -3336,8 +3513,8 @@
       playerBullets.push({
         x: muzzleX,
         y: muzzleY,
-        vx: 780,
-        vy: 0,
+        vx: aimCos * 780,
+        vy: aimSin * 780,
         damage: baseDmg,
         style: "standard",
         isRocket: false,
@@ -3390,7 +3567,7 @@
   }
 
   function damagePlayer() {
-    if (studioGodMode || invulnTimer > 0 || state !== "playing") return;
+    if (studioGodMode || isPlaneInLoopFlip() || invulnTimer > 0 || state !== "playing") return;
 
     if (hasShield) {
       hasShield = false;
@@ -3599,48 +3776,79 @@
       }
     }
 
-    // Player movement via keyboard, virtual analog joystick, or canvas pointer drag
-    let moveX = 0;
-    let moveY = 0;
-    if (keysDown.has("KeyW") || keysDown.has("ArrowUp")) moveY -= 1;
-    if (keysDown.has("KeyS") || keysDown.has("ArrowDown")) moveY += 1;
-    if (keysDown.has("KeyA") || keysDown.has("ArrowLeft")) moveX -= 1;
-    if (keysDown.has("KeyD") || keysDown.has("ArrowRight")) moveX += 1;
+    // =========================================================================
+    // FAST AERODYNAMIC FLIGHT + BUTTON/KEY 360° BACK-LOOP
+    // Mobile: ONLY Virtual Analog Joystick controls the plane (no free canvas tap/drag!)
+    // PC: ONLY Keyboard (WASD/Arrows) controls the plane!
+    // =========================================================================
+    const inBackLoop = updateBackLoop(dt);
+    const fl = plane.flight;
+    const prevRot = plane.rotation;
 
-    const moveSpeed = 340;
-    if (moveX !== 0 || moveY !== 0) {
-      const len = Math.hypot(moveX, moveY);
-      plane.x += (moveX / len) * moveSpeed * dt;
-      plane.y += (moveY / len) * moveSpeed * dt;
-      plane.vy = (moveY / len) * 220;
-    } else if (joyState.pointerId !== null && (joyState.x !== 0 || joyState.y !== 0)) {
-      plane.x += joyState.x * moveSpeed * dt;
-      plane.y += joyState.y * moveSpeed * dt;
-      plane.vy = joyState.y * 230;
-    } else if (pointerState.active) {
-      const dx = pointerState.x - plane.x;
-      const dy = pointerState.y - plane.y;
-      plane.x += dx * Math.min(1, dt * 10);
-      plane.y += dy * Math.min(1, dt * 10);
-      plane.vy = Math.max(-240, Math.min(240, dy * 4));
-      firePlayerWeapons();
-    } else {
-      plane.vy *= Math.max(0, 1 - dt * 10);
+    if (!inBackLoop) {
+      const mobileDevice = isTouchMobileDevice();
+      let inputX = 0;
+      let inputY = 0;
+      let hasInput = false;
+
+      if (mobileDevice) {
+        if (joyState.pointerId !== null && (joyState.x !== 0 || joyState.y !== 0)) {
+          inputX = joyState.x;
+          inputY = joyState.y;
+          hasInput = true;
+        }
+      } else {
+        let keyX = 0;
+        let keyY = 0;
+        if (keysDown.has("KeyW") || keysDown.has("ArrowUp")) keyY -= 1;
+        if (keysDown.has("KeyS") || keysDown.has("ArrowDown")) keyY += 1;
+        if (keysDown.has("KeyA") || keysDown.has("ArrowLeft")) keyX -= 1;
+        if (keysDown.has("KeyD") || keysDown.has("ArrowRight")) keyX += 1;
+        if (keyX !== 0 || keyY !== 0) {
+          const len = Math.hypot(keyX, keyY);
+          inputX = keyX / len;
+          inputY = keyY / len;
+          hasInput = true;
+        }
+      }
+
+      const moveSpeed = DOGFIGHT_MOVE_SPEED;
+      const accelBlend = 1 - Math.exp(-DOGFIGHT_ACCEL * dt);
+      const dragBlend = 1 - Math.exp(-DOGFIGHT_DRAG * dt);
+      const rotBlend = 1 - Math.exp(-16 * dt);
+
+      const targetVx = hasInput ? inputX * moveSpeed : 0;
+      const idleAirLift = hasInput ? 0 : Math.sin(elapsed * 3.1) * 14;
+      const targetVy = hasInput ? inputY * moveSpeed * 0.96 : idleAirLift;
+      const blend = hasInput ? accelBlend : dragBlend;
+
+      plane.vx += (targetVx - plane.vx) * blend;
+      plane.vy += (targetVy - plane.vy) * blend;
+      plane.x += plane.vx * dt;
+      plane.y += plane.vy * dt;
+
+      plane.x = Math.max(46, Math.min(W * 0.72, plane.x));
+      plane.y = Math.max(36, Math.min(PLAY_H - 26, plane.y));
+
+      const targetRot = Math.max(-0.46, Math.min(0.46, plane.vy / 560));
+      plane.rotation += (targetRot - plane.rotation) * rotBlend;
+
+      const targetBank = Math.max(-0.62, Math.min(0.62, plane.vy * 0.00135 + (targetVx - plane.vx) * 0.00025));
+      fl.bankRoll += (targetBank - fl.bankRoll) * (1 - Math.exp(-14 * dt));
     }
 
+    const angSpeed = Math.abs(plane.rotation - prevRot) / Math.max(0.001, dt);
+    const instantG = Math.min(1.5, angSpeed * 0.22 + Math.hypot(plane.vx, plane.vy) / 900);
+    fl.gLoad += (instantG - fl.gLoad) * (1 - Math.exp(-10 * dt));
+
     if (
-      fireHoldPointerId !== null ||
-      saveData.autoFire ||
-      keysDown.has("Space") ||
-      keysDown.has("KeyJ")
+      !inBackLoop &&
+      (fireHoldPointerId !== null ||
+        saveData.autoFire ||
+        (!isTouchMobileDevice() && (keysDown.has("Space") || keysDown.has("KeyJ"))))
     ) {
       firePlayerWeapons();
     }
-
-    plane.x = Math.max(46, Math.min(W * 0.68, plane.x));
-    plane.y = Math.max(36, Math.min(PLAY_H - 26, plane.y));
-    const targetRot = Math.max(-0.35, Math.min(0.35, plane.vy / 520));
-    plane.rotation += (targetRot - plane.rotation) * Math.min(1, dt * 12);
 
     // Spawn enemy waves gradually + stationary Boss per phase
     const stageId = getCurrentStage().id;
@@ -3878,7 +4086,7 @@
         }
       }
 
-      if (hit || b.x > W + 40 || b.y < -20 || b.y > PLAY_H + 20) {
+      if (hit || b.x < -40 || b.x > W + 40 || b.y < -20 || b.y > PLAY_H + 20) {
         playerBullets.splice(i, 1);
       }
     }
@@ -4237,15 +4445,17 @@
       engineAudioParams.diveFactor = Math.min(1, Math.max(0, plane.vy / 420));
       engineAudioParams.sputter = cough;
     } else {
-      // Active Flight: varies continuously with stage cruise speed, altitude, climb torque & dive overspeed
+      // Active Flight: varies continuously with stage cruise speed, altitude, climb torque, G-load/loop & dive overspeed
       const spdNorm = Math.max(0.32, Math.min(1.0, (getCurrentSpeed() - 140) / 225));
-      const climbLoad = Math.max(0, Math.min(0.42, -plane.vy / 340));
+      const loopBoost = plane.loop && plane.loop.active ? 0.36 : 0;
+      const gBoost = plane.flight ? Math.min(0.18, (plane.flight.gLoad || 0) * 0.14) : 0;
+      const climbLoad = Math.max(0, Math.min(0.45, -plane.vy / 340)) + loopBoost + gBoost;
       const diveFactor = Math.max(0, Math.min(0.85, plane.vy / 420));
       const subtleWave = Math.sin(elapsed * 2.4) * 0.012;
 
       engineAudioParams.rpm = 0.58 + spdNorm * 0.24 + climbLoad * 0.26 + altitude * 0.08 + subtleWave;
       engineAudioParams.throttle = 0.52 + spdNorm * 0.20 + climbLoad * 0.34 - diveFactor * 0.14;
-      engineAudioParams.speedNorm = spdNorm + diveFactor * 0.18;
+      engineAudioParams.speedNorm = spdNorm + diveFactor * 0.18 + loopBoost * 0.5;
       engineAudioParams.diveFactor = diveFactor;
     }
 
@@ -4540,14 +4750,28 @@
       return;
     }
 
-    plane.vy = Math.min(MAX_FALL_SPEED, plane.vy + GRAVITY * dt);
-    plane.y += plane.vy * dt;
+    // Enhanced Classic Mode aerodynamics + button/key 360° back-loop
+    if (!updateBackLoop(dt)) {
+      const apexLift = Math.abs(plane.vy) < 110 ? 0.86 : 1.0;
+      plane.vy = Math.min(MAX_FALL_SPEED, plane.vy + GRAVITY * apexLift * dt);
+      plane.y += plane.vy * dt;
 
-    const targetRot =
-      plane.vy < 0
-        ? Math.max(-0.46, (plane.vy / Math.abs(FLAP_IMPULSE)) * 0.42)
-        : Math.min(1.05, (plane.vy / MAX_FALL_SPEED) * 1.05);
-    plane.rotation += (targetRot - plane.rotation) * Math.min(1, dt * 11);
+      if (!isTouchMobileDevice()) {
+        let hMove = 0;
+        if (keysDown.has("KeyA") || keysDown.has("ArrowLeft")) hMove -= 1;
+        if (keysDown.has("KeyD") || keysDown.has("ArrowRight")) hMove += 1;
+        const targetClassicVx = hMove * 300;
+        plane.vx += (targetClassicVx - plane.vx) * (1 - Math.exp(-16 * dt));
+        plane.x = Math.max(130, Math.min(350, plane.x + plane.vx * dt));
+      }
+
+      const targetRot =
+        plane.vy < 0
+          ? Math.max(-0.46, (plane.vy / Math.abs(FLAP_IMPULSE)) * 0.42)
+          : Math.min(1.02, (plane.vy / MAX_FALL_SPEED) * 1.02);
+      plane.rotation += (targetRot - plane.rotation) * (1 - Math.exp(-15 * dt));
+      plane.flight.bankRoll += (Math.max(-0.55, Math.min(0.55, plane.vy * 0.0013)) - plane.flight.bankRoll) * (1 - Math.exp(-12 * dt));
+    }
 
     const speed = getCurrentSpeed();
     updateClassicProjectiles(dt);
@@ -8618,12 +8842,14 @@
     const normX = kx / maxR;
     const normY = ky / maxR;
     const mag = Math.hypot(normX, normY);
-    if (mag < 0.12) {
+    if (mag < 0.06) {
       joyState.x = 0;
       joyState.y = 0;
     } else {
-      joyState.x = normX;
-      joyState.y = normY;
+      // Silky responsive analog curve: pinpoint micro-dodges near center, instant full-speed & reverse-loop snap at rim
+      const curved = Math.min(1, Math.pow((mag - 0.06) / 0.94, 0.8));
+      joyState.x = (normX / mag) * curved;
+      joyState.y = (normY / mag) * curved;
     }
     if (joystickKnob && joystickKnob.style) {
       joystickKnob.style.transform = `translate(${kx.toFixed(1)}px, ${ky.toFixed(1)}px)`;
@@ -8652,6 +8878,22 @@
     dogfightFireBtn.classList.add("pressed");
     firePlayerWeapons();
   });
+
+  if (dogfightLoopBtn) {
+    dogfightLoopBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      startBackLoop();
+    });
+  }
+
+  if (classicLoopBtn) {
+    classicLoopBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      startBackLoop();
+    });
+  }
 
   dogfightRocketBtn.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -8744,19 +8986,72 @@
     syncMobileControlsVisibility();
   });
 
-  function toggleFullscreenLandscape(e) {
-    if (e && e.currentTarget) e.currentTarget.blur();
+  function isDocumentFullscreen() {
+    return Boolean(
+      document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.msFullscreenElement
+    );
+  }
+
+  function enterNativeFullscreen() {
+    if (isDocumentFullscreen()) return;
     const target = stageWrap || document.documentElement;
-    if (!document.fullscreenElement) {
-      if (target && target.requestFullscreen) {
-        target.requestFullscreen().catch(() => {});
+    if (!target) return;
+    try {
+      const req =
+        target.requestFullscreen ||
+        target.webkitRequestFullscreen ||
+        target.msRequestFullscreen;
+      if (req) {
+        const res = req.call(target);
+        if (res && typeof res.catch === "function") res.catch(() => {});
       }
       if (screen && screen.orientation && screen.orientation.lock) {
         screen.orientation.lock("landscape").catch(() => {});
       }
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
+    } catch {
+      // Ignore browser gesture restrictions until next tap
     }
+  }
+
+  function exitNativeFullscreen() {
+    try {
+      if (isDocumentFullscreen()) {
+        const exitFn =
+          document.exitFullscreen ||
+          document.webkitExitFullscreen ||
+          document.msExitFullscreen;
+        if (exitFn) {
+          const res = exitFn.call(document);
+          if (res && typeof res.catch === "function") res.catch(() => {});
+        }
+      }
+      if (screen && screen.orientation && screen.orientation.unlock) {
+        screen.orientation.unlock();
+      }
+    } catch {
+      // Ignore unsupported orientation unlock
+    }
+  }
+
+  function applyFullscreenPreference(fromUserGesture = false) {
+    const enabled = Boolean(saveData.fullscreen);
+    document.body.classList.toggle("pref-fullscreen", enabled);
+    if (enabled) {
+      if (fromUserGesture) enterNativeFullscreen();
+    } else {
+      exitNativeFullscreen();
+    }
+    setupCanvasDPI();
+  }
+
+  if (settingFullscreenToggle) {
+    settingFullscreenToggle.addEventListener("change", () => {
+      saveData.fullscreen = settingFullscreenToggle.checked;
+      persistSave();
+      applyFullscreenPreference(true);
+    });
   }
 
   function checkOrientation() {
@@ -8767,8 +9062,8 @@
     rotateOverlay.classList.toggle("hidden", !isNarrowPortrait);
   }
 
-  fullscreenHudBtn.addEventListener("click", toggleFullscreenLandscape);
-  startFullscreenBtn.addEventListener("click", toggleFullscreenLandscape);
+  if (fullscreenHudBtn) fullscreenHudBtn.classList.add("hidden");
+  if (startFullscreenBtn) startFullscreenBtn.classList.add("hidden");
   dismissRotateBtn.addEventListener("click", () => {
     rotateDismissed = true;
     rotateOverlay.classList.add("hidden");
@@ -8786,43 +9081,15 @@
     refreshStartScreenUI();
   });
 
-  // Combat / Canvas Controls
-  function updatePointerPos(e) {
-    if (!canvas.getBoundingClientRect) return;
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    pointerState.x = ((e.clientX - rect.left) / rect.width) * W;
-    pointerState.y = ((e.clientY - rect.top) / rect.height) * H;
-  }
-
+  // Strict screen lock: tapping/dragging free canvas NEVER controls the plane
+  // (Mobile uses ONLY the analog joystick & touch buttons; PC uses ONLY the keyboard!)
   canvas.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    if (activeMode === "dogfight" && state === "playing") {
-      if (e.button === 2) {
-        firePlayerRocket();
-      } else {
-        updatePointerPos(e);
-        pointerState.active = true;
-        firePlayerWeapons();
-      }
-      return;
-    }
-    if (activeMode === "classic" && state === "playing" && e.button === 2) {
-      fireClassicGuns();
-      return;
-    }
-    if (state === "ready" || state === "playing" || state === "gameover") {
-      flap();
-    }
   });
 
   window.addEventListener("pointermove", (e) => {
     if (joyState.pointerId === e.pointerId) {
       updateJoystickFromPointer(e.clientX, e.clientY);
-      return;
-    }
-    if (pointerState.active && activeMode === "dogfight" && state === "playing") {
-      updatePointerPos(e);
     }
   });
 
@@ -8909,6 +9176,12 @@
       return;
     }
 
+    if (state === "playing" && !e.repeat && (e.code === "KeyQ" || e.code === "KeyE" || e.code === "KeyC")) {
+      e.preventDefault();
+      startBackLoop();
+      return;
+    }
+
     if (activeMode === "dogfight" && state === "playing") {
       if (
         e.code === "Space" ||
@@ -8951,11 +9224,25 @@
   });
   window.addEventListener(
     "pointerdown",
-    () => {
+    (e) => {
       if (!saveData.muted) sfx.ensureContext();
+      // If user saved Fullscreen ON in Settings, keep it active automatically on interaction
+      // (only turning it OFF inside Settings exits fullscreen)
+      if (
+        saveData.fullscreen &&
+        !isDocumentFullscreen() &&
+        !(e.target && e.target.closest && e.target.closest("#settingsModal"))
+      ) {
+        enterNativeFullscreen();
+      }
     },
     { passive: true }
   );
+
+  document.addEventListener("fullscreenchange", () => {
+    setupCanvasDPI();
+    checkOrientation();
+  });
 
   // =========================================================================
   // CENTRAL DE EDIÇÃO (STUDIO) — LIVE BRIDGE & PERSISTENT OVERRIDES
@@ -8970,6 +9257,10 @@
       OBSTACLE_SPACING,
       maxPlayerHp,
       PLAYER_HIT_DAMAGE,
+      DOGFIGHT_MOVE_SPEED,
+      LOOP_DURATION,
+      LOOP_COOLDOWN,
+      LOOP_RADIUS,
     },
     stages: JSON.parse(
       JSON.stringify(STAGES, (_, v) => (v === Infinity ? "__INF__" : v))
@@ -9042,6 +9333,10 @@
         playerHp = Math.min(maxPlayerHp, Math.max(playerHp, maxPlayerHp));
       }
       if (typeof ov.physics.PLAYER_HIT_DAMAGE === "number") PLAYER_HIT_DAMAGE = ov.physics.PLAYER_HIT_DAMAGE;
+      if (typeof ov.physics.DOGFIGHT_MOVE_SPEED === "number") DOGFIGHT_MOVE_SPEED = ov.physics.DOGFIGHT_MOVE_SPEED;
+      if (typeof ov.physics.LOOP_DURATION === "number") LOOP_DURATION = ov.physics.LOOP_DURATION;
+      if (typeof ov.physics.LOOP_COOLDOWN === "number") LOOP_COOLDOWN = ov.physics.LOOP_COOLDOWN;
+      if (typeof ov.physics.LOOP_RADIUS === "number") LOOP_RADIUS = ov.physics.LOOP_RADIUS;
     }
     if (ov.stages && typeof ov.stages === "object") {
       for (const [idStr, patch] of Object.entries(ov.stages)) {
@@ -9134,6 +9429,10 @@
           OBSTACLE_SPACING,
           maxPlayerHp,
           PLAYER_HIT_DAMAGE,
+          DOGFIGHT_MOVE_SPEED,
+          LOOP_DURATION,
+          LOOP_COOLDOWN,
+          LOOP_RADIUS,
         },
         stages: STAGES.map((s) => ({
           ...s,
@@ -9332,6 +9631,10 @@
         updateFlightHUD();
       }
       if (typeof patch.PLAYER_HIT_DAMAGE === "number") PLAYER_HIT_DAMAGE = patch.PLAYER_HIT_DAMAGE;
+      if (typeof patch.DOGFIGHT_MOVE_SPEED === "number") DOGFIGHT_MOVE_SPEED = patch.DOGFIGHT_MOVE_SPEED;
+      if (typeof patch.LOOP_DURATION === "number") LOOP_DURATION = patch.LOOP_DURATION;
+      if (typeof patch.LOOP_COOLDOWN === "number") LOOP_COOLDOWN = patch.LOOP_COOLDOWN;
+      if (typeof patch.LOOP_RADIUS === "number") LOOP_RADIUS = patch.LOOP_RADIUS;
     },
     updateUiTexts(patch) {
       applyStartScreenTexts(patch);
@@ -9357,10 +9660,11 @@
       if (patch.maxUpgrades) {
         for (const u of SHOP_UPGRADES) saveData.upgrades[u.id] = u.maxLevel;
       }
-      const directKeys = ["callsign", "squadron", "coins", "bestScore", "muted", "shake", "fx", "touchControls", "autoFire", "liveryId"];
+      const directKeys = ["callsign", "squadron", "coins", "bestScore", "muted", "shake", "fx", "touchControls", "autoFire", "fullscreen", "liveryId"];
       for (const k of directKeys) {
         if (k in patch) saveData[k] = patch[k];
       }
+      if ("fullscreen" in patch) applyFullscreenPreference(true);
       if (patch.upgrades) Object.assign(saveData.upgrades, patch.upgrades);
       if (patch.toggleTrophy) {
         const id = patch.toggleTrophy;
@@ -9410,6 +9714,10 @@
     healFull() {
       playerHp = maxPlayerHp;
       updateFlightHUD();
+    },
+    triggerBackLoop() {
+      plane.loop.cooldown = 0;
+      return startBackLoop();
     },
     spawnTestEnemy(kind = "scout") {
       if (state !== "playing" || activeMode !== "dogfight") {
@@ -9472,6 +9780,7 @@
 
   // Boot
   loadStudioOverridesOnBoot();
+  applyFullscreenPreference(false);
   setupCanvasDPI();
   initBackdrop();
   updateMuteUI();

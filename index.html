@@ -168,9 +168,6 @@
         </div>
 
         <div class="hud-right">
-          <button id="fullscreenHudBtn" class="icon-btn" type="button" title="Tela Cheia Horizontal" aria-label="Tela Cheia">
-            <span>⛶</span>
-          </button>
           <button id="menuQuickBtn" class="icon-btn" type="button" title="Voltar ao Hangar" aria-label="Voltar ao Hangar">
             <span>⌂</span>
           </button>
@@ -208,6 +205,10 @@
           </button>
 
           <div id="dogfightActionPad" class="action-pad hidden">
+            <button id="dogfightLoopBtn" class="touch-action-btn loop-btn" type="button" aria-label="Fazer loop para trás">
+              <span class="btn-glyph">↺</span>
+              <span class="btn-lbl" id="touchLoopLabel">LOOP</span>
+            </button>
             <button id="dogfightRocketBtn" class="touch-action-btn rocket-btn" type="button" aria-label="Lançar foguete">
               <span class="btn-glyph">🚀</span>
               <span class="btn-lbl" id="touchRocketCount">FOGUETE</span>
@@ -218,10 +219,16 @@
             </button>
           </div>
 
-          <button id="classicFireBtn" class="touch-action-btn fire-btn hidden" type="button" title="Atirar (F / Shift / Botão Direito)" aria-label="Atirar">
-            <span class="btn-glyph">🔥</span>
-            <span class="btn-lbl">ATIRAR</span>
-          </button>
+          <div id="classicActionPad" class="action-pad hidden">
+            <button id="classicLoopBtn" class="touch-action-btn loop-btn" type="button" title="Loop para trás (Q / E)" aria-label="Fazer loop para trás">
+              <span class="btn-glyph">↺</span>
+              <span class="btn-lbl" id="touchClassicLoopLabel">LOOP</span>
+            </button>
+            <button id="classicFireBtn" class="touch-action-btn fire-btn" type="button" title="Atirar (F / Shift)" aria-label="Atirar">
+              <span class="btn-glyph">🔥</span>
+              <span class="btn-lbl">ATIRAR</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -299,7 +306,7 @@
             <div class="logo-under-crest" aria-hidden="true"></div>
           </div>
 
-          <!-- Right Record, Coins, Fullscreen & Sound -->
+          <!-- Right Record, Coins & Sound -->
           <div class="start-top-right">
             <div class="record-pill riveted-plaque coin-plaque">
               <span>MOEDAS:</span>
@@ -309,9 +316,6 @@
               <span>RECORDE:</span>
               <strong id="startBestScore">0</strong>
             </div>
-            <button id="startFullscreenBtn" class="speaker-plaque-btn riveted-plaque" type="button" title="Tela Cheia Horizontal" aria-label="Tela Cheia">
-              <span>⛶</span>
-            </button>
             <button id="startMuteBtn" class="speaker-plaque-btn riveted-plaque" type="button" title="Som (M)" aria-label="Alternar som">
               <span id="startMuteIcon">🔊</span>
             </button>
@@ -488,12 +492,20 @@
             </div>
             <input id="settingTouchControlsToggle" type="checkbox" checked />
           </label>
+
+          <label class="setting-row">
+            <div>
+              <strong>Tela Cheia (Salva)</strong>
+              <span>Mantém o jogo em tela cheia; altere apenas aqui nas configurações</span>
+            </div>
+            <input id="settingFullscreenToggle" type="checkbox" />
+          </label>
         </div>
 
         <div class="guide-compact">
-          <strong>MOBILE:</strong> Analógico esquerdo voa · Botões direitos atiram/sobem/foguetes · Auto-Tiro opcional.
+          <strong>MOBILE:</strong> Controle exclusivo pelo analógico esquerdo e botões direitos (Atirar, Foguete, Loop ↺).
           <br />
-          <strong>TECLADO:</strong> <kbd>WASD</kbd>/<kbd>SETAS</kbd> Voar · <kbd>ESPAÇO</kbd> Subir/Atirar · <kbd>F</kbd> Atirar · <kbd>SHIFT</kbd> Foguete · <kbd>P</kbd> Pausa
+          <strong>PC (TECLADO):</strong> <kbd>WASD</kbd>/<kbd>SETAS</kbd> Voar · <kbd>ESPAÇO</kbd> Subir/Atirar · <kbd>Q</kbd>/<kbd>E</kbd> Loop 360° · <kbd>SHIFT</kbd> Foguete · <kbd>P</kbd> Pausa
         </div>
 
         <div class="settings-footer">
@@ -579,7 +591,7 @@
           </span>
         </button>
 
-        <p class="go-hint-line">Ou toque na tela / pressione <kbd class="go-keycap">ESPAÇO</kbd></p>
+        <p class="go-hint-line">Toque em DECOLAR ou pressione <kbd class="go-keycap">ESPAÇO</kbd></p>
       </section>
 
       <!-- PAUSE OVERLAY (2.5D WWII RIVETED RADIO COMMAND PLAQUE) -->

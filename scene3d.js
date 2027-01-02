@@ -9254,39 +9254,52 @@ class WarbirdScene3DEngine {
       this.playerKeyLight.intensity = planeDestroyed ? 0 : 2.35;
     }
 
+    const lp = plane.loop || {};
+    const fl = plane.flight || {};
+    const isLooping = Boolean(lp.active);
+    const loopT = isLooping ? lp.progress || 0 : 0;
+    const gLoad = fl.gLoad || 0;
     const bankRoll = isDying
       ? plane.crashRoll || 0
-      : Math.max(-0.58, Math.min(0.58, (plane.vy || 0) * 0.0015));
-    this.playerBodyGroup.rotation.x = 0.28 + bankRoll;
-    this.playerPropGroup.rotation.x = plane.propPhase * 1.65;
+      : isLooping
+        ? Math.sin(loopT * Math.PI * 2) * 0.42
+        : typeof fl.bankRoll === "number"
+          ? fl.bankRoll
+          : Math.max(-0.62, Math.min(0.62, (plane.vy || 0) * 0.00145));
+    const baseTiltX = 0.28 * Math.cos(plane.rotation || 0);
+    this.playerBodyGroup.rotation.x = baseTiltX + bankRoll;
+    this.playerPropGroup.rotation.x = plane.propPhase * (isLooping ? 2.25 : 1.78);
 
-    // Lively Merlin V12 exhaust manifold flames (flicker & surge dynamically during climbs/maneuvers)
-    const maneuverLoad = Math.min(1, Math.abs(plane.vy || 0) / 260);
+    // Lively Merlin V12 exhaust manifold flames (flicker & surge dynamically during climbs, dashes & 360° back-loops)
+    const speedThrust = Math.max(0, Math.abs(plane.vx || 0) / 420);
+    const maneuverLoad = isLooping
+      ? 1.3
+      : Math.min(1.2, Math.abs(plane.vy || 0) / 260 + speedThrust * 0.45 + gLoad * 0.4);
     if (this.playerExhaustFlames) {
       for (let e = 0; e < this.playerExhaustFlames.length; e++) {
         const ef = this.playerExhaustFlames[e];
-        const flick = 0.78 + Math.sin(elapsed * 58 + e * 2.4) * 0.26 + maneuverLoad * 0.32;
+        const flick = 0.78 + Math.sin(elapsed * 58 + e * 2.4) * 0.26 + maneuverLoad * 0.34;
         ef.flameMesh.visible = !isDying && !planeDestroyed;
         ef.flameCore.visible = !isDying && !planeDestroyed;
         ef.exhHalo.visible = !isDying && !planeDestroyed;
-        ef.flameMesh.scale.set(0.95, flick * 1.15, 0.95);
-        ef.flameCore.scale.set(0.55, flick * 0.75, 0.55);
-        ef.flameMat.opacity = 0.68 + maneuverLoad * 0.25;
-        ef.exhHaloMat.opacity = 0.38 + Math.sin(elapsed * 42 + e) * 0.14 + maneuverLoad * 0.22;
+        ef.flameMesh.scale.set(0.95, flick * 1.18, 0.95);
+        ef.flameCore.scale.set(0.55, flick * 0.78, 0.55);
+        ef.flameMat.opacity = Math.min(1, 0.68 + maneuverLoad * 0.25);
+        ef.exhHaloMat.opacity = Math.min(1, 0.38 + Math.sin(elapsed * 42 + e) * 0.14 + maneuverLoad * 0.22);
         ef.exhHalo.scale.set(12 * flick, 7.5 * flick, 1);
       }
     }
 
-    // Wingtip vapor trails & pulsing navigation light halos
+    // Wingtip vapor trails & pulsing navigation light halos (brighter & longer during back-loops & fast turns!)
     if (this.playerWingTrails) {
       for (let w = 0; w < this.playerWingTrails.length; w++) {
         const wt = this.playerWingTrails[w];
         const activeTrail = !isDying && !planeDestroyed && snapshot.fxEnabled !== false;
         wt.trailMesh.visible = activeTrail;
         if (activeTrail) {
-          const streak = 0.75 + maneuverLoad * 0.95 + Math.sin(elapsed * 22 + w) * 0.12;
+          const streak = (isLooping ? 1.65 : 0.78) + maneuverLoad * 0.92 + Math.sin(elapsed * 22 + w) * 0.12;
           wt.trailMesh.scale.set(1, streak, 1);
-          wt.trailMat.opacity = 0.14 + maneuverLoad * 0.28;
+          wt.trailMat.opacity = Math.min(0.88, (isLooping ? 0.48 : 0.14) + maneuverLoad * 0.28);
         }
         const navPulse = 0.65 + Math.sin(elapsed * 8 + w * 2.2) * 0.25;
         wt.navGlowMat.opacity = navPulse;
