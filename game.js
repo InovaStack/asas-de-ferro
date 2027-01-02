@@ -145,12 +145,12 @@
 
   const STORAGE_KEY = "asas_de_ferro_save_v3";
 
-  // Physics & horizontal widescreen constants
-  const GRAVITY = 1120;
-  const FLAP_IMPULSE = -365;
-  const MAX_FALL_SPEED = 560;
-  const OBSTACLE_WIDTH = 78;
-  const OBSTACLE_SPACING = 310;
+  // Physics & horizontal widescreen constants (mutable via Central de Edição / Studio)
+  let GRAVITY = 1120;
+  let FLAP_IMPULSE = -365;
+  let MAX_FALL_SPEED = 560;
+  let OBSTACLE_WIDTH = 78;
+  let OBSTACLE_SPACING = 310;
 
   // 5 Historical WWII Stages
   const STAGES = [
@@ -1093,8 +1093,9 @@
 
   // Dogfight (Combate Aéreo) state (+50% aircraft armor durability: 150 vs old 100/3-hit scale)
   let activeMode = "classic"; // 'classic' | 'dogfight'
-  const maxPlayerHp = 150;
-  const PLAYER_HIT_DAMAGE = 33;
+  let maxPlayerHp = 150;
+  let PLAYER_HIT_DAMAGE = 33;
+  let studioGodMode = false;
   let playerHp = maxPlayerHp;
   let rockets = 2;
   let activeWeapon = "standard"; // 'standard' | 'spread' | 'cannon' | 'rapid'
@@ -2896,6 +2897,17 @@
   }
 
   function handleCollision() {
+    if (studioGodMode) {
+      if (plane.y + plane.radiusY >= PLAY_H) {
+        plane.y = PLAY_H - plane.radiusY - 6;
+        plane.vy = Math.min(plane.vy, -240);
+      }
+      if (plane.y - plane.radiusY < 4) {
+        plane.y = 4 + plane.radiusY;
+        plane.vy = 40;
+      }
+      return;
+    }
     if (plane.y + plane.radiusY >= PLAY_H) {
       if (hasShield) {
         hasShield = false;
@@ -3378,7 +3390,7 @@
   }
 
   function damagePlayer() {
-    if (invulnTimer > 0 || state !== "playing") return;
+    if (studioGodMode || invulnTimer > 0 || state !== "playing") return;
 
     if (hasShield) {
       hasShield = false;
@@ -8891,6 +8903,12 @@
       return;
     }
 
+    if (e.code === "F9" && !e.repeat) {
+      e.preventDefault();
+      window.open("studio.html", "_blank", "noopener");
+      return;
+    }
+
     if (activeMode === "dogfight" && state === "playing") {
       if (
         e.code === "Space" ||
@@ -8939,7 +8957,521 @@
     { passive: true }
   );
 
+  // =========================================================================
+  // CENTRAL DE EDIÇÃO (STUDIO) — LIVE BRIDGE & PERSISTENT OVERRIDES
+  // =========================================================================
+  const STUDIO_OVERRIDES_KEY = "asas_studio_overrides_v1";
+  const STUDIO_DEFAULTS = {
+    physics: {
+      GRAVITY,
+      FLAP_IMPULSE,
+      MAX_FALL_SPEED,
+      OBSTACLE_WIDTH,
+      OBSTACLE_SPACING,
+      maxPlayerHp,
+      PLAYER_HIT_DAMAGE,
+    },
+    stages: JSON.parse(
+      JSON.stringify(STAGES, (_, v) => (v === Infinity ? "__INF__" : v))
+    ),
+    liveries: JSON.parse(JSON.stringify(LIVERIES)),
+    upgrades: JSON.parse(JSON.stringify(SHOP_UPGRADES)),
+    weapons: JSON.parse(JSON.stringify(WEAPON_SYSTEMS)),
+    bosses: JSON.parse(JSON.stringify(BOSS_SPECS)),
+    items: JSON.parse(JSON.stringify(ITEM_TYPES)),
+    lootProfiles: JSON.parse(JSON.stringify(STAGE_LOOT_PROFILES)),
+    uiTexts: {
+      logoRibbon: document.querySelector(".logo-ribbon")?.textContent?.trim() || "OPERAÇÃO CÉU DE AÇO - 1944",
+      logoTitle: document.querySelector(".logo-plate h1")?.textContent?.trim() || "ASAS DE FERRO",
+      startBtnLabel: document.querySelector("#startMatchBtn span:last-child")?.textContent?.trim() || "INICIAR A PARTIDA",
+      modeClassicLabel: document.getElementById("modeClassicBtn")?.textContent?.trim() || "VOO RASANTE",
+      modeDogfightLabel: document.getElementById("modeDogfightBtn")?.textContent?.trim() || "COMBATE AÉREO",
+      readyTitle: document.querySelector(".ready-title")?.textContent?.trim() || "PRONTO PARA DECOLAR",
+      pauseTitle: document.querySelector(".pause-title")?.textContent?.trim() || "MISSÃO PAUSADA",
+      gameOverTitle: document.querySelector(".go-title")?.textContent?.trim() || "FIM DA MISSÃO",
+    },
+    scene3d: {
+      toneMappingExposure: 1.04,
+      sunIntensity: 1.88,
+      rimIntensity: 0.92,
+      hemiIntensity: 0.65,
+      envIntensity: 0.16,
+      fogNear: 1480,
+      fogFar: 2400,
+      searchlightMode: "auto",
+      dprMode: "auto",
+    },
+  };
+
+  let activeStudioUiTexts = { ...STUDIO_DEFAULTS.uiTexts };
+  let activeStudioScene3d = { ...STUDIO_DEFAULTS.scene3d };
+
+  function reviveInf(val) {
+    return val === "__INF__" || val === "Infinity" || val === null ? Infinity : val;
+  }
+
+  function applyStartScreenTexts(patch) {
+    if (!patch) return;
+    activeStudioUiTexts = { ...activeStudioUiTexts, ...patch };
+    const map = [
+      [".logo-ribbon", activeStudioUiTexts.logoRibbon],
+      [".logo-plate h1", activeStudioUiTexts.logoTitle],
+      ["#startMatchBtn span:last-child", activeStudioUiTexts.startBtnLabel],
+      ["#modeClassicBtn", activeStudioUiTexts.modeClassicLabel],
+      ["#modeDogfightBtn", activeStudioUiTexts.modeDogfightLabel],
+      [".ready-title", activeStudioUiTexts.readyTitle],
+      [".pause-title", activeStudioUiTexts.pauseTitle],
+      [".go-title", activeStudioUiTexts.gameOverTitle],
+    ];
+    for (const [sel, val] of map) {
+      const el = document.querySelector(sel);
+      if (el && typeof val === "string") el.textContent = val;
+    }
+  }
+
+  function applyStudioOverridesObject(ov) {
+    if (!ov || typeof ov !== "object") return;
+    if (ov.physics) {
+      if (typeof ov.physics.GRAVITY === "number") GRAVITY = ov.physics.GRAVITY;
+      if (typeof ov.physics.FLAP_IMPULSE === "number") FLAP_IMPULSE = ov.physics.FLAP_IMPULSE;
+      if (typeof ov.physics.MAX_FALL_SPEED === "number") MAX_FALL_SPEED = ov.physics.MAX_FALL_SPEED;
+      if (typeof ov.physics.OBSTACLE_WIDTH === "number") OBSTACLE_WIDTH = ov.physics.OBSTACLE_WIDTH;
+      if (typeof ov.physics.OBSTACLE_SPACING === "number") OBSTACLE_SPACING = ov.physics.OBSTACLE_SPACING;
+      if (typeof ov.physics.maxPlayerHp === "number") {
+        maxPlayerHp = ov.physics.maxPlayerHp;
+        playerHp = Math.min(maxPlayerHp, Math.max(playerHp, maxPlayerHp));
+      }
+      if (typeof ov.physics.PLAYER_HIT_DAMAGE === "number") PLAYER_HIT_DAMAGE = ov.physics.PLAYER_HIT_DAMAGE;
+    }
+    if (ov.stages && typeof ov.stages === "object") {
+      for (const [idStr, patch] of Object.entries(ov.stages)) {
+        const st = STAGES.find((s) => String(s.id) === String(idStr));
+        if (st && patch) {
+          const clean = { ...patch };
+          if ("targetSectors" in clean) clean.targetSectors = reviveInf(clean.targetSectors);
+          Object.assign(st, clean);
+        }
+      }
+    }
+    if (ov.liveries && typeof ov.liveries === "object") {
+      for (const [id, patch] of Object.entries(ov.liveries)) {
+        const lv = LIVERIES.find((l) => l.id === id);
+        if (lv && patch) Object.assign(lv, patch);
+      }
+    }
+    if (ov.upgrades && typeof ov.upgrades === "object") {
+      for (const [id, patch] of Object.entries(ov.upgrades)) {
+        const up = SHOP_UPGRADES.find((u) => u.id === id);
+        if (up && patch) Object.assign(up, patch);
+      }
+    }
+    if (ov.weapons && typeof ov.weapons === "object") {
+      for (const [key, patch] of Object.entries(ov.weapons)) {
+        if (WEAPON_SYSTEMS[key] && patch) Object.assign(WEAPON_SYSTEMS[key], patch);
+      }
+    }
+    if (ov.bosses && typeof ov.bosses === "object") {
+      for (const [idxStr, patch] of Object.entries(ov.bosses)) {
+        const b = BOSS_SPECS[Number(idxStr)];
+        if (b && patch) Object.assign(b, patch);
+      }
+    }
+    if (ov.items && typeof ov.items === "object") {
+      for (const [key, patch] of Object.entries(ov.items)) {
+        if (ITEM_TYPES[key] && patch) Object.assign(ITEM_TYPES[key], patch);
+      }
+    }
+    if (ov.lootProfiles && typeof ov.lootProfiles === "object") {
+      for (const [stId, patch] of Object.entries(ov.lootProfiles)) {
+        if (STAGE_LOOT_PROFILES[stId] && patch) {
+          const target = STAGE_LOOT_PROFILES[stId];
+          for (const [k, v] of Object.entries(patch)) {
+            if (k === "combatWeights" || k === "classicWeights") {
+              Object.assign(target[k], v);
+            } else {
+              target[k] = v;
+            }
+          }
+        }
+      }
+    }
+    if (ov.uiTexts) applyStartScreenTexts(ov.uiTexts);
+    if (ov.scene3d) {
+      activeStudioScene3d = { ...activeStudioScene3d, ...ov.scene3d };
+      if (window.WarbirdScene3D && window.WarbirdScene3D.applyStudioVisuals) {
+        window.WarbirdScene3D.applyStudioVisuals(activeStudioScene3d);
+      }
+    }
+    if (window.WarbirdScene3D) {
+      window.WarbirdScene3D.lastStageKey = "";
+      window.WarbirdScene3D.lastLiveryKey = "";
+    }
+  }
+
+  function loadStudioOverridesOnBoot() {
+    try {
+      const raw = localStorage.getItem(STUDIO_OVERRIDES_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      applyStudioOverridesObject(parsed);
+    } catch {
+      // Ignore malformed overrides
+    }
+  }
+
+  window.AsasStudioBridge = {
+    version: "1.0",
+    getDefaults() {
+      return STUDIO_DEFAULTS;
+    },
+    getCatalog() {
+      return {
+        physics: {
+          GRAVITY,
+          FLAP_IMPULSE,
+          MAX_FALL_SPEED,
+          OBSTACLE_WIDTH,
+          OBSTACLE_SPACING,
+          maxPlayerHp,
+          PLAYER_HIT_DAMAGE,
+        },
+        stages: STAGES.map((s) => ({
+          ...s,
+          targetSectors: Number.isFinite(s.targetSectors) ? s.targetSectors : "__INF__",
+          skyTop: [...s.skyTop],
+          skyMid: [...s.skyMid],
+          skyLow: [...s.skyLow],
+        })),
+        liveries: LIVERIES.map((l) => ({ ...l })),
+        upgrades: SHOP_UPGRADES.map((u) => ({ ...u })),
+        trophies: TROPHIES.map((t) => ({ ...t })),
+        weapons: JSON.parse(JSON.stringify(WEAPON_SYSTEMS)),
+        bosses: BOSS_SPECS.map((b, idx) => ({ index: idx, stageId: idx + 1, ...b })),
+        items: JSON.parse(JSON.stringify(ITEM_TYPES)),
+        lootProfiles: JSON.parse(JSON.stringify(STAGE_LOOT_PROFILES)),
+        uiTexts: { ...activeStudioUiTexts },
+        scene3d: window.WarbirdScene3D?.getStudioMetrics ? window.WarbirdScene3D.getStudioMetrics() : { ...activeStudioScene3d },
+        saveData: JSON.parse(JSON.stringify(saveData)),
+        runtime: {
+          state,
+          activeMode,
+          currentStageId: getCurrentStage().id,
+          score,
+          runCoins,
+          playerHp,
+          maxPlayerHp,
+          rockets,
+          activeWeapon,
+          hasShield,
+          godMode: studioGodMode,
+          enemiesCount: enemies.length,
+          collectiblesCount: collectibles.length,
+        },
+      };
+    },
+    getRuntimeMetrics() {
+      const m = window.WarbirdScene3D?.getStudioMetrics ? window.WarbirdScene3D.getStudioMetrics() : {};
+      return {
+        ...m,
+        state,
+        activeMode,
+        stageId: getCurrentStage().id,
+        stageName: getCurrentStage().shortName,
+        score,
+        playerHp: Math.round(playerHp),
+        maxPlayerHp,
+        rockets,
+        activeWeapon,
+        hasShield,
+        godMode: studioGodMode,
+        enemies: enemies.length,
+        collectibles: collectibles.length,
+        particles: particles.length,
+      };
+    },
+    navigate({ screen, mode, stageId, autoPlay } = {}) {
+      if (mode === "classic" || mode === "dogfight") {
+        saveData.selectedMode = mode;
+        activeMode = mode;
+      }
+      if (typeof stageId === "number" && stageId >= 1 && stageId <= STAGES.length) {
+        currentStageIdx = stageId - 1;
+        if (saveData.selectedMode === "dogfight") {
+          saveData.selectedDogfightStage = stageId;
+          saveData.unlockedDogfightStage = Math.max(saveData.unlockedDogfightStage || 1, stageId);
+        } else {
+          saveData.selectedStage = stageId;
+          saveData.unlockedStage = Math.max(saveData.unlockedStage || 1, stageId);
+        }
+        persistSave();
+      }
+      if (screen === "menu") {
+        openStartScreen();
+      } else if (screen === "garage_liveries") {
+        openStartScreen();
+        garageTab = "liveries";
+        renderGarage();
+        garageModal.classList.remove("hidden");
+      } else if (screen === "garage_shop") {
+        openStartScreen();
+        garageTab = "shop";
+        renderGarage();
+        garageModal.classList.remove("hidden");
+      } else if (screen === "trophies") {
+        openStartScreen();
+        renderTrophies();
+        trophiesModal.classList.remove("hidden");
+      } else if (screen === "profile") {
+        openStartScreen();
+        renderProfile();
+        profileModal.classList.remove("hidden");
+      } else if (screen === "settings") {
+        openStartScreen();
+        updateSettingsUI();
+        settingsModal.classList.remove("hidden");
+      } else if (screen === "ready") {
+        prepareMission(stageId || currentStageIdx + 1);
+      } else if (screen === "playing") {
+        prepareMission(stageId || currentStageIdx + 1);
+        beginFlight();
+        if (autoPlay !== false) completeTakeoff();
+      } else if (screen === "takeoff") {
+        prepareMission(stageId || currentStageIdx + 1);
+        beginFlight();
+      } else if (screen === "paused") {
+        if (state !== "playing" && state !== "paused") {
+          prepareMission(stageId || currentStageIdx + 1);
+          beginFlight();
+          completeTakeoff();
+        }
+        if (state === "playing") togglePause();
+      } else if (screen === "gameover") {
+        if (state === "menu") prepareMission(stageId || currentStageIdx + 1);
+        finalizeGameOver();
+      } else if (typeof stageId === "number") {
+        refreshStartScreenUI();
+        updateFlightHUD();
+        if (window.WarbirdScene3D) window.WarbirdScene3D.lastStageKey = "";
+      }
+      return this.getRuntimeMetrics();
+    },
+    updateStage(stageId, patch) {
+      const st = STAGES.find((s) => s.id === Number(stageId));
+      if (!st || !patch) return;
+      const clean = { ...patch };
+      if ("targetSectors" in clean) clean.targetSectors = reviveInf(clean.targetSectors);
+      Object.assign(st, clean);
+      if (window.WarbirdScene3D) window.WarbirdScene3D.lastStageKey = "";
+      refreshStartScreenUI();
+      updateFlightHUD();
+    },
+    updateLivery(liveryId, patch, selectIt = true) {
+      const lv = LIVERIES.find((l) => l.id === liveryId);
+      if (!lv || !patch) return;
+      Object.assign(lv, patch);
+      if (selectIt) {
+        if (!saveData.ownedLiveries.includes(liveryId)) saveData.ownedLiveries.push(liveryId);
+        saveData.liveryId = liveryId;
+        persistSave();
+      }
+      if (window.WarbirdScene3D) window.WarbirdScene3D.lastLiveryKey = "";
+      renderGarage();
+      refreshStartScreenUI();
+    },
+    selectLivery(liveryId) {
+      if (!LIVERIES.some((l) => l.id === liveryId)) return;
+      if (!saveData.ownedLiveries.includes(liveryId)) saveData.ownedLiveries.push(liveryId);
+      saveData.liveryId = liveryId;
+      persistSave();
+      if (window.WarbirdScene3D) window.WarbirdScene3D.lastLiveryKey = "";
+      renderGarage();
+      refreshStartScreenUI();
+    },
+    updateUpgrade(id, patch) {
+      const up = SHOP_UPGRADES.find((u) => u.id === id);
+      if (!up || !patch) return;
+      Object.assign(up, patch);
+      renderGarage();
+    },
+    updateWeapon(key, patch) {
+      if (!WEAPON_SYSTEMS[key] || !patch) return;
+      Object.assign(WEAPON_SYSTEMS[key], patch);
+      updateFlightHUD();
+    },
+    updateBoss(index, patch) {
+      const b = BOSS_SPECS[Number(index)];
+      if (!b || !patch) return;
+      Object.assign(b, patch);
+      if (window.WarbirdScene3D) window.WarbirdScene3D.lastBossKey = "";
+    },
+    updateItem(key, patch) {
+      if (!ITEM_TYPES[key] || !patch) return;
+      Object.assign(ITEM_TYPES[key], patch);
+    },
+    updateLootProfile(stageId, patch) {
+      const lp = STAGE_LOOT_PROFILES[stageId];
+      if (!lp || !patch) return;
+      for (const [k, v] of Object.entries(patch)) {
+        if (k === "combatWeights" || k === "classicWeights") {
+          Object.assign(lp[k], v);
+        } else {
+          lp[k] = v;
+        }
+      }
+    },
+    updatePhysics(patch) {
+      if (!patch) return;
+      if (typeof patch.GRAVITY === "number") GRAVITY = patch.GRAVITY;
+      if (typeof patch.FLAP_IMPULSE === "number") FLAP_IMPULSE = patch.FLAP_IMPULSE;
+      if (typeof patch.MAX_FALL_SPEED === "number") MAX_FALL_SPEED = patch.MAX_FALL_SPEED;
+      if (typeof patch.OBSTACLE_WIDTH === "number") OBSTACLE_WIDTH = patch.OBSTACLE_WIDTH;
+      if (typeof patch.OBSTACLE_SPACING === "number") OBSTACLE_SPACING = patch.OBSTACLE_SPACING;
+      if (typeof patch.maxPlayerHp === "number") {
+        maxPlayerHp = patch.maxPlayerHp;
+        playerHp = Math.min(maxPlayerHp, Math.max(1, playerHp));
+        updateFlightHUD();
+      }
+      if (typeof patch.PLAYER_HIT_DAMAGE === "number") PLAYER_HIT_DAMAGE = patch.PLAYER_HIT_DAMAGE;
+    },
+    updateUiTexts(patch) {
+      applyStartScreenTexts(patch);
+    },
+    updateScene3D(patch) {
+      activeStudioScene3d = { ...activeStudioScene3d, ...(patch || {}) };
+      if (window.WarbirdScene3D && window.WarbirdScene3D.applyStudioVisuals) {
+        window.WarbirdScene3D.applyStudioVisuals(activeStudioScene3d);
+      }
+    },
+    updateSave(patch) {
+      if (!patch) return;
+      if (patch.unlockAllStages) {
+        saveData.unlockedStage = STAGES.length;
+        saveData.unlockedDogfightStage = STAGES.length;
+      }
+      if (patch.unlockAllLiveries) {
+        saveData.ownedLiveries = LIVERIES.map((l) => l.id);
+      }
+      if (patch.unlockAllTrophies) {
+        saveData.trophies = TROPHIES.map((t) => t.id);
+      }
+      if (patch.maxUpgrades) {
+        for (const u of SHOP_UPGRADES) saveData.upgrades[u.id] = u.maxLevel;
+      }
+      const directKeys = ["callsign", "squadron", "coins", "bestScore", "muted", "shake", "fx", "touchControls", "autoFire", "liveryId"];
+      for (const k of directKeys) {
+        if (k in patch) saveData[k] = patch[k];
+      }
+      if (patch.upgrades) Object.assign(saveData.upgrades, patch.upgrades);
+      if (patch.toggleTrophy) {
+        const id = patch.toggleTrophy;
+        if (saveData.trophies.includes(id)) {
+          saveData.trophies = saveData.trophies.filter((x) => x !== id);
+        } else {
+          saveData.trophies.push(id);
+        }
+      }
+      if (saveData.muted) sfx.silenceEngineImmediate();
+      persistSave();
+      updateMuteUI();
+      updateSettingsUI();
+      renderGarage();
+      renderTrophies();
+      renderProfile();
+      refreshStartScreenUI();
+      syncMobileControlsVisibility();
+      if (window.WarbirdScene3D) window.WarbirdScene3D.lastLiveryKey = "";
+    },
+    setGodMode(flag) {
+      studioGodMode = Boolean(flag);
+      if (studioGodMode) {
+        playerHp = maxPlayerHp;
+        updateFlightHUD();
+      }
+      return studioGodMode;
+    },
+    togglePause() {
+      if (state === "playing" || state === "paused") togglePause();
+      return state;
+    },
+    equipWeapon(key) {
+      if (!WEAPON_SYSTEMS[key]) return;
+      activeWeapon = key;
+      weaponTimer = key === "standard" ? 0 : 30;
+      updateFlightHUD();
+    },
+    setShield(flag) {
+      hasShield = Boolean(flag);
+      updateFlightHUD();
+    },
+    setRockets(n) {
+      rockets = Math.max(0, Math.min(99, Number(n) || 0));
+      updateFlightHUD();
+    },
+    healFull() {
+      playerHp = maxPlayerHp;
+      updateFlightHUD();
+    },
+    spawnTestEnemy(kind = "scout") {
+      if (state !== "playing" || activeMode !== "dogfight") {
+        this.navigate({ screen: "playing", mode: "dogfight", stageId: getCurrentStage().id, autoPlay: true });
+      }
+      if (kind === "bomber") {
+        enemies = enemies.filter((e) => e.kind !== "bomber");
+        bossSpawnedInWave = true;
+      }
+      spawnEnemy(kind);
+    },
+    spawnTestItem(kind = "coin") {
+      if (!ITEM_TYPES[kind]) return;
+      if (state !== "playing") {
+        this.navigate({ screen: "playing", mode: activeMode, stageId: getCurrentStage().id, autoPlay: true });
+      }
+      collectibles.push({
+        x: Math.min(W - 140, plane.x + 260),
+        baseY: Math.max(100, Math.min(PLAY_H - 100, plane.y)),
+        y: Math.max(100, Math.min(PLAY_H - 100, plane.y)),
+        vx: -40,
+        vy: 0,
+        cruiseSpeed: 55,
+        steerTimer: 2.0,
+        life: 0,
+        maxLife: 18,
+        type: kind,
+        radius: 16,
+        phase: 0,
+        collected: false,
+      });
+    },
+    saveOverrides(overridesObj) {
+      try {
+        localStorage.setItem(STUDIO_OVERRIDES_KEY, JSON.stringify(overridesObj || {}));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    loadOverrides() {
+      try {
+        const raw = localStorage.getItem(STUDIO_OVERRIDES_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    },
+    resetAllOverrides() {
+      localStorage.removeItem(STUDIO_OVERRIDES_KEY);
+      applyStudioOverridesObject(STUDIO_DEFAULTS);
+      if (window.WarbirdScene3D && window.WarbirdScene3D.applyStudioVisuals) {
+        window.WarbirdScene3D.applyStudioVisuals(null);
+      }
+      refreshStartScreenUI();
+      renderGarage();
+      updateFlightHUD();
+    },
+  };
+
   // Boot
+  loadStudioOverridesOnBoot();
   setupCanvasDPI();
   initBackdrop();
   updateMuteUI();

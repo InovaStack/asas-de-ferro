@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asas de Ferro — Central de Edição (Studio 2.5D)</title>
+  <link rel="stylesheet" href="studio.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- TOP COMMAND BAR -->
+    <header class="studio-topbar">
+      <div class="topbar-left">
+        <button id="toggleSidebarBtn" class="tb-icon-btn" type="button" title="Mostrar/Ocultar Menu Lateral">☰</button>
+        <div class="studio-brand">
+          <span class="brand-wing">✈</span>
+          <div>
+            <strong>ASAS DE FERRO</strong>
+            <small>CENTRAL DE EDIÇÃO · STUDIO 2.5D</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="telemetry-strip" id="telemetryStrip" title="Telemetria em tempo real do motor Three.js">
+          <span class="tel-pill"><b id="telFps">--</b> FPS</span>
+          <span class="tel-pill">DPR <b id="telDpr">--</b></span>
+          <span class="tel-pill">Calls <b id="telCalls">--</b></span>
+          <span class="tel-pill">Tris <b id="telTris">--</b></span>
+          <span class="tel-pill accent" id="telState">MENU · FASE 1</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="godModeBtn" class="tb-btn" type="button" title="Imortalidade para inspecionar fases e cenários livremente">
+          🛡 Imortal: OFF
+        </button>
+        <button id="saveOverridesBtn" class="tb-btn primary" type="button" title="Salvar alterações no navegador para aplicar no jogo principal">
+          💾 Salvar no Jogo
+        </button>
+        <button id="copyPromptTopBtn" class="tb-btn gold" type="button" title="Copiar resumo estruturado das edições para colar no Antigravity">
+          📋 Prompt Antigravity
+        </button>
+        <a href="index.html" target="_blank" rel="noopener" class="tb-btn" title="Abrir jogo em tela cheia">
+          ↗ Abrir Jogo
+        </a>
+      </div>
+    </header>
+
+    <!-- MAIN BODY: SIDEBAR + WORKSPACE -->
+    <div class="studio-body">
+      <!-- LEFT ACCORDION NAVIGATION SIDEBAR -->
+      <aside class="studio-sidebar" id="studioSidebar">
+        <div class="sidebar-search-wrap">
+          <input
+            id="sidebarSearch"
+            type="search"
+            placeholder="Filtrar seções, fases, itens..."
+            autocomplete="off"
+          />
+        </div>
+
+        <nav id="sidebarNav" class="sidebar-nav" aria-label="Menu da Central de Edição">
+          <!-- Dynamically populated hierarchical accordion menu -->
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="changes-counter" id="changesCounter">0 alterações pendentes</div>
+          <button id="resetAllBtn" class="tb-btn danger small" type="button">↺ Restaurar Padrões</button>
+        </div>
+      </aside>
+
+      <!-- WORKSPACE: LIVE GAME PREVIEW + CONTEXTUAL INSPECTOR -->
+      <main class="studio-workspace" id="studioWorkspace" data-layout="split-h">
+        <!-- PREVIEW PANE -->
+        <section class="preview-pane" id="previewPane">
+          <div class="pane-toolbar">
+            <div class="toolbar-group">
+              <span class="pane-label">VISUALIZAÇÃO AO VIVO</span>
+              <div class="segmented" role="group" aria-label="Tamanho da tela">
+                <button class="seg-btn active" data-viewport="desktop" type="button">16:9</button>
+                <button class="seg-btn" data-viewport="mobile" type="button">Mobile</button>
+                <button class="seg-btn" data-viewport="full" type="button">Expandir</button>
+              </div>
+              <div class="segmented" role="group" aria-label="Layout do Studio">
+                <button class="seg-btn active" data-layout-btn="split-h" type="button" title="Preview em cima, Editor embaixo">⬓ Empilhado</button>
+                <button class="seg-btn" data-layout-btn="split-v" type="button" title="Preview à esquerda, Editor à direita">◫ Lado a Lado</button>
+              </div>
+            </div>
+
+            <div class="toolbar-group">
+              <select id="quickStageSelect" class="tb-select" title="Trocar fase instantaneamente">
+                <option value="1">Fase 1 · França</option>
+                <option value="2">Fase 2 · Reino Unido</option>
+                <option value="3">Fase 3 · Egito</option>
+                <option value="4">Fase 4 · URSS</option>
+                <option value="5">Fase 5 · Alemanha</option>
+              </select>
+              <button id="quickFlyClassicBtn" class="tb-btn small" type="button" title="Iniciar Voo Rasante imediatamente">✈ Rasante</button>
+              <button id="quickFlyDogfightBtn" class="tb-btn small" type="button" title="Iniciar Combate Aéreo imediatamente">🎯 Combate</button>
+              <button id="quickPauseBtn" class="tb-btn small" type="button" title="Pausar/Retomar preview">❚❚</button>
+              <button id="quickBossBtn" class="tb-btn small warn" type="button" title="Invocar Chefe da fase atual">☠ Chefe</button>
+              <button id="reloadPreviewBtn" class="tb-btn small" type="button" title="Recarregar iframe do jogo">↻</button>
+            </div>
+          </div>
+
+          <div class="preview-stage-wrap" id="previewStageWrap" data-viewport="desktop">
+            <div class="iframe-frame">
+              <iframe
+                id="gameFrame"
+                src="index.html?studio=1"
+                title="Preview ao vivo do Asas de Ferro"
+                allow="autoplay; fullscreen"
+              ></iframe>
+            </div>
+          </div>
+        </section>
+
+        <!-- INSPECTOR PANE -->
+        <section class="inspector-pane" id="inspectorPane">
+          <div class="inspector-header" id="inspectorHeader">
+            <div>
+              <div class="breadcrumb" id="inspectorBreadcrumb">Tela de Início › Visão Geral</div>
+              <h1 id="inspectorTitle">Carregando Central de Edição...</h1>
+              <p id="inspectorSubtitle">Conectando ao motor do jogo em tempo real.</p>
+            </div>
+            <div class="inspector-actions" id="inspectorActions"></div>
+          </div>
+
+          <div class="inspector-content" id="inspectorContent">
+            <div class="loading-box">Aguardando inicialização do Asas de Ferro...</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="studioToast" class="studio-toast hidden" role="status" aria-live="polite"></div>
+
+  <script defer src="studio.js"></script>
+</body>
+</html>

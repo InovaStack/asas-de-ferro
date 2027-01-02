@@ -2683,7 +2683,7 @@ class WarbirdScene3DEngine {
   }
 
   updateDynamicResolution() {
-    if (this.maxDpr <= 1.05 || !this.renderer) return;
+    if (this.studioDprLock || this.maxDpr <= 1.05 || !this.renderer) return;
     const now = performance.now();
     if (!this._lastFrameMs) {
       this._lastFrameMs = now;
@@ -9024,7 +9024,12 @@ class WarbirdScene3DEngine {
     }
 
     // Tripod WWII Anti-Aircraft Searchlights: beams & lens flash OFF in daytime / Stage 1, ON ONLY in Night Stages!
-    const nightSearchlightsOn = isNightStage(stage);
+    const nightSearchlightsOn =
+      this.studioSearchlightMode === "on"
+        ? true
+        : this.studioSearchlightMode === "off"
+          ? false
+          : isNightStage(stage);
     for (let i = 0; i < this.searchlightPool.length; i++) {
       const sl = this.searchlightPool[i];
       if (i < searchlights.length && snapshot.fxEnabled !== false) {
@@ -10021,7 +10026,93 @@ class WarbirdScene3DEngine {
 
     // Direct hardware-MSAA single-pass render + smooth adaptive Dynamic DPR!
     this.updateDynamicResolution();
+    if (this.studioVisualOverrides) {
+      this._applyLiveStudioVisuals();
+    }
     this.renderer.render(this.scene, this.camera);
+  }
+
+  _applyLiveStudioVisuals() {
+    const v = this.studioVisualOverrides;
+    if (!v || !this.ready) return;
+    if (typeof v.toneMappingExposure === "number" && this.renderer) {
+      this.renderer.toneMappingExposure = v.toneMappingExposure;
+    }
+    if (typeof v.sunIntensity === "number" && this.sunLight) {
+      this.sunLight.intensity = v.sunIntensity;
+    }
+    if (typeof v.rimIntensity === "number" && this.rimLight) {
+      this.rimLight.intensity = v.rimIntensity;
+    }
+    if (typeof v.hemiIntensity === "number" && this.hemiLight) {
+      this.hemiLight.intensity = v.hemiIntensity;
+    }
+    if (typeof v.envIntensity === "number" && this.scene) {
+      this.scene.environmentIntensity = v.envIntensity;
+    }
+    if (this.scene && this.scene.fog) {
+      if (typeof v.fogNear === "number") this.scene.fog.near = v.fogNear;
+      if (typeof v.fogFar === "number") this.scene.fog.far = v.fogFar;
+    }
+  }
+
+  applyStudioVisuals(patch) {
+    if (!patch) {
+      this.studioVisualOverrides = null;
+      this.studioDprLock = false;
+      this.studioSearchlightMode = "auto";
+      this.lastStageKey = "";
+      if (this.renderer) {
+        this.renderer.toneMappingExposure = 1.04;
+        this.currentDpr = this.maxDpr;
+        this.renderer.setPixelRatio(this.currentDpr);
+      }
+      if (this.scene && this.scene.fog) {
+        this.scene.fog.near = 1480;
+        this.scene.fog.far = 2400;
+      }
+      if (this.scene) this.scene.environmentIntensity = 0.16;
+      return;
+    }
+    this.studioVisualOverrides = { ...(this.studioVisualOverrides || {}), ...patch };
+    if (patch.searchlightMode !== undefined) {
+      this.studioSearchlightMode = patch.searchlightMode; // 'auto' | 'on' | 'off'
+    }
+    if (patch.dprMode !== undefined && this.renderer) {
+      if (patch.dprMode === "auto") {
+        this.studioDprLock = false;
+      } else {
+        const val = Math.max(0.75, Math.min(2, Number(patch.dprMode) || 1));
+        this.studioDprLock = true;
+        this.currentDpr = val;
+        this.renderer.setPixelRatio(val);
+      }
+    }
+    this._applyLiveStudioVisuals();
+  }
+
+  getStudioMetrics() {
+    const info = this.renderer ? this.renderer.info.render : { calls: 0, triangles: 0, lines: 0, points: 0 };
+    const avgMs = this._avgFrameMs || 16.67;
+    return {
+      ready: Boolean(this.ready),
+      fps: Math.max(1, Math.min(240, Math.round(1000 / Math.max(4, avgMs)))),
+      frameMs: Number(avgMs.toFixed(1)),
+      currentDpr: Number((this.currentDpr || 1).toFixed(2)),
+      maxDpr: Number((this.maxDpr || 1).toFixed(2)),
+      dprLocked: Boolean(this.studioDprLock),
+      drawCalls: info.calls || 0,
+      triangles: info.triangles || 0,
+      toneMappingExposure: this.renderer ? Number(this.renderer.toneMappingExposure.toFixed(2)) : 1.04,
+      sunIntensity: this.sunLight ? Number(this.sunLight.intensity.toFixed(2)) : 1.88,
+      rimIntensity: this.rimLight ? Number(this.rimLight.intensity.toFixed(2)) : 0.92,
+      hemiIntensity: this.hemiLight ? Number(this.hemiLight.intensity.toFixed(2)) : 0.65,
+      envIntensity: this.scene ? Number((this.scene.environmentIntensity || 0.16).toFixed(2)) : 0.16,
+      fogNear: this.scene && this.scene.fog ? Math.round(this.scene.fog.near) : 1480,
+      fogFar: this.scene && this.scene.fog ? Math.round(this.scene.fog.far) : 2400,
+      searchlightMode: this.studioSearchlightMode || "auto",
+      maxAniso: this.maxAniso || 4,
+    };
   }
 }
 
