@@ -13,16 +13,27 @@
   // UI elements
   const stageWrap = document.getElementById("stageWrap");
   const flightHud = document.getElementById("flightHud");
+  const stageHudPlate = document.getElementById("stageHudPlate");
   const hudStageName = document.getElementById("hudStageName");
+  const hudStageFlag = document.getElementById("hudStageFlag");
   const stageProgressBar = document.getElementById("stageProgressBar");
   const hudStageProgress = document.getElementById("hudStageProgress");
   const scoreValueEl = document.getElementById("scoreValue");
   const multiplierBadge = document.getElementById("multiplierBadge");
   const shieldBadge = document.getElementById("shieldBadge");
   const weaponBadge = document.getElementById("weaponBadge");
+  const weaponIconSlot = document.getElementById("weaponIconSlot");
+  const weaponLabelText = document.getElementById("weaponLabelText");
+  const weaponTimerFill = document.getElementById("weaponTimerFill");
   const dogfightVitals = document.getElementById("dogfightVitals");
-  const hudHpHearts = document.getElementById("hudHpHearts");
+  const armorBarBox = document.getElementById("armorBarBox");
+  const hudArmorText = document.getElementById("hudArmorText");
+  const hudArmorFill = document.getElementById("hudArmorFill");
+  const hudArmorGhost = document.getElementById("hudArmorGhost");
+  const rocketStatBox = document.getElementById("rocketStatBox");
   const hudRocketCount = document.getElementById("hudRocketCount");
+  const collectStatItem = document.getElementById("collectStatItem");
+  const coinStatItem = document.getElementById("coinStatItem");
   const hudCollectCount = document.getElementById("hudCollectCount");
   const hudCoinCount = document.getElementById("hudCoinCount");
 
@@ -99,8 +110,10 @@
   const resetProgressBtn = document.getElementById("resetProgressBtn");
 
   const readyOverlay = document.getElementById("readyOverlay");
+  const readyStageRoundel = document.getElementById("readyStageRoundel");
   const readyStageTag = document.getElementById("readyStageTag");
   const readyStageGoal = document.getElementById("readyStageGoal");
+  const readyControlsLine = document.getElementById("readyControlsLine");
   const readyStartBtn = document.getElementById("readyStartBtn");
   const pauseOverlay = document.getElementById("pauseOverlay");
   const resumeBtn = document.getElementById("resumeBtn");
@@ -114,6 +127,7 @@
   const finalCoinsEarnedEl = document.getElementById("finalCoinsEarned");
   const finalStageLabel = document.getElementById("finalStageLabel");
   const finalStageEl = document.getElementById("finalStage");
+  const finalStageFlagEl = document.getElementById("finalStageFlag");
   const medalBadgeEl = document.getElementById("medalBadge");
   const medalTitleEl = document.getElementById("medalTitle");
   const newRecordBadgeEl = document.getElementById("newRecordBadge");
@@ -147,7 +161,7 @@
       landmark: "france",
       defenseStyle: "bunker",
       weather: "clear",
-      targetSectors: 16,
+      targetSectors: 32,
       baseSpeed: 238,
       gap: 178,
       flakRate: 2.2,
@@ -165,7 +179,7 @@
       landmark: "britain",
       defenseStyle: "blitz",
       weather: "fog",
-      targetSectors: 20,
+      targetSectors: 40,
       baseSpeed: 266,
       gap: 164,
       flakRate: 1.45,
@@ -183,7 +197,7 @@
       landmark: "africa",
       defenseStyle: "desert",
       weather: "sand",
-      targetSectors: 22,
+      targetSectors: 44,
       baseSpeed: 288,
       gap: 156,
       flakRate: 1.25,
@@ -201,7 +215,7 @@
       landmark: "stalingrad",
       defenseStyle: "winter",
       weather: "snow",
-      targetSectors: 24,
+      targetSectors: 48,
       baseSpeed: 306,
       gap: 148,
       flakRate: 0.95,
@@ -232,19 +246,19 @@
     },
   ];
 
-  // Aircraft Liveries (Garage with Coin Prices)
+  // Aircraft Liveries (Garage with Coin Prices — vibrant 2.5D palettes)
   const LIVERIES = [
     {
       id: "spitfire",
       name: "Spitfire Oliva",
       desc: "Camuflagem padrão aliada com listras de invasão.",
       price: 0,
-      top: "#657550",
-      mid: "#4a573b",
-      belly: "#8c9684",
-      wing: "#576746",
-      spinner: "#d4a84f",
-      spinnerTip: "#b6342c",
+      top: "#587544",
+      mid: "#3e5730",
+      belly: "#9cb0a0",
+      wing: "#4c693c",
+      spinner: "#f0c44d",
+      spinnerTip: "#d4332a",
       sharkTeeth: false,
     },
     {
@@ -252,12 +266,12 @@
       name: "Tubarão do Pacífico",
       desc: "Aço naval azulado com pintura de mandíbula no nariz.",
       price: 80,
-      top: "#4a657d",
-      mid: "#364b5e",
-      belly: "#a3aeb8",
-      wing: "#3f576d",
-      spinner: "#d9503b",
-      spinnerTip: "#f2ebd9",
+      top: "#376591",
+      mid: "#234669",
+      belly: "#b2c2cf",
+      wing: "#2e5880",
+      spinner: "#e64a35",
+      spinnerTip: "#f7f3e6",
       sharkTeeth: true,
     },
     {
@@ -265,12 +279,12 @@
       name: "Barão Escarlate",
       desc: "Fuselagem carmesim com detalhes em ouro de combate.",
       price: 160,
-      top: "#9c3028",
-      mid: "#75221d",
-      belly: "#423a39",
-      wing: "#872922",
-      spinner: "#f2cb72",
-      spinnerTip: "#1e1a18",
+      top: "#c42c24",
+      mid: "#871914",
+      belly: "#4f4644",
+      wing: "#a8241d",
+      spinner: "#f7d06b",
+      spinnerTip: "#1c1816",
       sharkTeeth: false,
     },
     {
@@ -278,12 +292,12 @@
       name: "Falcão Noturno",
       desc: "Pintura tática preta para ataques noturnos.",
       price: 250,
-      top: "#333840",
-      mid: "#22262c",
-      belly: "#17191e",
-      wing: "#2b3038",
-      spinner: "#d4a84f",
-      spinnerTip: "#3b424c",
+      top: "#2d3645",
+      mid: "#1b212b",
+      belly: "#141820",
+      wing: "#242c38",
+      spinner: "#f2c344",
+      spinnerTip: "#465163",
       sharkTeeth: false,
     },
   ];
@@ -386,53 +400,132 @@
   const BOSS_SPECS = [
     {
       name: "Focke-Wulf Fw 200 Condor",
-      top: "#4e5946",
-      bot: "#2b3228",
-      accent: "#d4a84f",
-      wingSpan: 86,
-    },
-    {
-      name: "Heinkel He 177 Greif",
-      top: "#333c48",
-      bot: "#1d222a",
-      accent: "#ff7256",
-      wingSpan: 90,
-    },
-    {
-      name: "Junkers Ju 290 Desert",
-      top: "#947c4f",
-      bot: "#59482c",
-      accent: "#f2cb72",
+      top: "#4d5a38",
+      bot: "#333c29",
+      accent: "#f0be32",
       wingSpan: 92,
     },
     {
+      name: "Heinkel He 177 Greif",
+      top: "#303d4d",
+      bot: "#1d2530",
+      accent: "#ff6647",
+      wingSpan: 92,
+    },
+    {
+      name: "Junkers Ju 290 Desert",
+      top: "#caa66c",
+      bot: "#6e5229",
+      accent: "#f2cb72",
+      wingSpan: 94,
+    },
+    {
       name: "Junkers Ju 390 Inverno",
-      top: "#6b7782",
-      bot: "#363e47",
+      top: "#e0e8ef",
+      bot: "#5d6c78",
       accent: "#8fd4ff",
-      wingSpan: 96,
+      wingSpan: 98,
     },
     {
       name: "Messerschmitt Me 264 Amerika",
-      top: "#3b282e",
-      bot: "#1d1417",
+      top: "#6e2227",
+      bot: "#1c1316",
       accent: "#ff5a36",
       wingSpan: 102,
     },
   ];
 
-  // Collectibles
+  // Collectibles (aligned with 2.5D Merit 1944 Coin & 8 Faceted Crystal Power-ups)
   const ITEM_TYPES = {
     coin: { label: "Moeda de Ouro", points: 25, coins: 10, symbol: "¢", color: "#ffd85e", ring: "#fff1a8", textColor: "#ffe47a" },
-    medal: { label: "Estrela de Honra", points: 100, coins: 5, symbol: "★", color: "#ffd65c", ring: "#f2a93b", textColor: "#ffe78f" },
-    combo: { label: "Rádio Tático 2X", points: 150, coins: 5, symbol: "2X", color: "#ff8c42", ring: "#ffd275", textColor: "#ffbe73" },
-    shield: { label: "Escudo Protetor", points: 50, coins: 5, symbol: "🛡", color: "#5ec2f7", ring: "#bdeaff", textColor: "#8fe0ff" },
-    repair: { label: "Kit de Reparo", points: 75, coins: 5, symbol: "✚", color: "#68d97c", ring: "#d4ffdc", textColor: "#9ef5ae" },
-    spread: { label: "Tiro Triplo + Foguete", points: 100, coins: 8, symbol: "⚡", color: "#ff7854", ring: "#ffd4c2", textColor: "#ffb8a1" },
-    cannon: { label: "Canhão 20mm", points: 100, coins: 8, symbol: "◆", color: "#79a8ff", ring: "#d1e3ff", textColor: "#a8c7ff" },
-    rapid: { label: "Rajada Rápida", points: 100, coins: 8, symbol: "◈", color: "#5ce6d0", ring: "#c7fff5", textColor: "#96fff0" },
-    ace: { label: "Insígnia de Ás", points: 300, coins: 20, symbol: "✠", color: "#ff5c4d", ring: "#ffd1c7", textColor: "#ff9b8f" },
+    medal: { label: "Estrela de Honra", points: 100, coins: 5, symbol: "★", color: "#ffd23f", ring: "#fff1a3", textColor: "#ffe78f" },
+    combo: { label: "Rádio Tático 2X", points: 150, coins: 5, symbol: "2X", color: "#ff8c1f", ring: "#ffce73", textColor: "#ffbe73" },
+    shield: { label: "Escudo Protetor", points: 50, coins: 5, symbol: "🛡", color: "#3ac0ff", ring: "#a6ecff", textColor: "#8fe0ff" },
+    repair: { label: "Kit de Reparo", points: 75, coins: 5, symbol: "✚", color: "#3de374", ring: "#a8ffc2", textColor: "#9ef5ae" },
+    spread: { label: "Tiro Triplo + Foguete", points: 100, coins: 8, symbol: "⚡", color: "#ff6b3d", ring: "#ffbe94", textColor: "#ffb8a1" },
+    cannon: { label: "Canhão 20mm", points: 100, coins: 8, symbol: "◆", color: "#5496ff", ring: "#a8d0ff", textColor: "#a8c7ff" },
+    rapid: { label: "Rajada Rápida", points: 100, coins: 8, symbol: "◈", color: "#36ebd8", ring: "#a6fff4", textColor: "#96fff0" },
+    ace: { label: "Insígnia de Ás", points: 300, coins: 20, symbol: "✠", color: "#f0353d", ring: "#ff8f8f", textColor: "#ff9b8f" },
   };
+
+  // Balanced 5-Stage Collectible Distribution Profiles (progressively scaled from Stage 1 to Stage 5)
+  const STAGE_LOOT_PROFILES = {
+    1: {
+      maxActive: 2,
+      supplyInterval: [14.5, 18.0],
+      dropBonus: 0.0,
+      powerupCooldown: 9.0,
+      classicPowerupSectors: 5,
+      classicCooldown: 7.5,
+      classicWeights: { coin: 46, medal: 20, shield: 18, combo: 11, ace: 5 },
+      combatWeights: { coin: 36, medal: 11, spread: 14, cannon: 7, rapid: 8, shield: 11, repair: 6, combo: 5, ace: 2 },
+    },
+    2: {
+      maxActive: 2,
+      supplyInterval: [13.2, 16.8],
+      dropBonus: 0.03,
+      powerupCooldown: 8.2,
+      classicPowerupSectors: 4,
+      classicCooldown: 6.8,
+      classicWeights: { coin: 40, medal: 19, shield: 19, combo: 15, ace: 7 },
+      combatWeights: { coin: 30, medal: 10, spread: 14, cannon: 10, rapid: 13, shield: 10, repair: 8, combo: 7, ace: 4 },
+    },
+    3: {
+      maxActive: 3,
+      supplyInterval: [12.0, 15.2],
+      dropBonus: 0.06,
+      powerupCooldown: 7.4,
+      classicPowerupSectors: 4,
+      classicCooldown: 6.2,
+      classicWeights: { coin: 36, medal: 18, shield: 20, combo: 17, ace: 9 },
+      combatWeights: { coin: 25, medal: 9, spread: 12, cannon: 16, rapid: 12, shield: 10, repair: 11, combo: 7, ace: 6 },
+    },
+    4: {
+      maxActive: 3,
+      supplyInterval: [11.0, 14.0],
+      dropBonus: 0.09,
+      powerupCooldown: 6.8,
+      classicPowerupSectors: 3,
+      classicCooldown: 5.6,
+      classicWeights: { coin: 32, medal: 17, shield: 22, combo: 18, ace: 11 },
+      combatWeights: { coin: 22, medal: 8, spread: 12, cannon: 17, rapid: 14, shield: 11, repair: 13, combo: 8, ace: 7 },
+    },
+    5: {
+      maxActive: 3,
+      supplyInterval: [10.0, 13.0],
+      dropBonus: 0.12,
+      powerupCooldown: 6.0,
+      classicPowerupSectors: 3,
+      classicCooldown: 5.0,
+      classicWeights: { coin: 28, medal: 16, shield: 22, combo: 20, ace: 14 },
+      combatWeights: { coin: 19, medal: 8, spread: 13, cannon: 18, rapid: 15, shield: 11, repair: 14, combo: 9, ace: 9 },
+    },
+  };
+
+  function getStageLootProfile() {
+    const id = Math.max(1, Math.min(5, getCurrentStage().id || 1));
+    return STAGE_LOOT_PROFILES[id] || STAGE_LOOT_PROFILES[1];
+  }
+
+  function pickWeightedLoot(rawWeights, lastType) {
+    let total = 0;
+    const entries = [];
+    for (const key of Object.keys(rawWeights)) {
+      let w = rawWeights[key];
+      if (w <= 0) continue;
+      // Anti-repetition: halve weight if same non-coin item dropped immediately before
+      if (key !== "coin" && key === lastType) w *= 0.45;
+      total += w;
+      entries.push([key, w]);
+    }
+    if (total <= 0) return "coin";
+    let r = Math.random() * total;
+    for (const [key, w] of entries) {
+      r -= w;
+      if (r <= 0) return key;
+    }
+    return entries[entries.length - 1][0];
+  }
 
   // Persistent save data
   function loadSave() {
@@ -491,11 +584,16 @@
     }
   }
 
-  // Web Audio Engine
+  // Web Audio Engine (with High-Fidelity Multi-Layer Merlin V12 Propeller Engine Synth)
   class SoundEngine {
     constructor() {
       this.ctx = null;
       this.noiseBuffer = null;
+      this.pinkNoiseBuffer = null;
+      this.masterComp = null;
+      this.masterGain = null;
+      this.engine = null;
+      this.engineInitialized = false;
     }
 
     ensureContext() {
@@ -504,13 +602,285 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
-        const len = this.ctx.sampleRate;
-        this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-        const data = this.noiseBuffer.getChannelData(0);
-        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+        // Warm master dynamics compressor so continuous engine never clips or masks combat SFX
+        this.masterComp = this.ctx.createDynamicsCompressor();
+        this.masterComp.threshold.value = -14;
+        this.masterComp.knee.value = 14;
+        this.masterComp.ratio.value = 3.8;
+        this.masterComp.attack.value = 0.008;
+        this.masterComp.release.value = 0.16;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.92;
+        this.masterComp.connect(this.masterGain);
+        this.masterGain.connect(this.ctx.destination);
+
+        // 1-second white noise buffer (explosions / impacts)
+        const sr = this.ctx.sampleRate;
+        this.noiseBuffer = this.ctx.createBuffer(1, sr, sr);
+        const wData = this.noiseBuffer.getChannelData(0);
+        for (let i = 0; i < sr; i++) wData[i] = Math.random() * 2 - 1;
+
+        // 3-second seamless Paul Kellet pink noise buffer (warm organic airflow & prop chop)
+        const pLen = sr * 3;
+        this.pinkNoiseBuffer = this.ctx.createBuffer(1, pLen, sr);
+        const pData = this.pinkNoiseBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < pLen; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          pData[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+          b6 = white * 0.115926;
+        }
+        // Crossfade last 2048 samples into first 2048 samples for zero-click seamless looping
+        const fadeN = Math.min(2048, Math.floor(pLen * 0.05));
+        for (let i = 0; i < fadeN; i++) {
+          const t = i / fadeN;
+          pData[pLen - fadeN + i] = pData[pLen - fadeN + i] * (1 - t) + pData[i] * t;
+        }
       }
       if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
       return this.ctx;
+    }
+
+    makeWarmDriveCurve(amount = 2.4) {
+      const n = 512;
+      const curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = Math.tanh(x * amount);
+      }
+      return curve;
+    }
+
+    ensureEngineRig() {
+      if (this.engineInitialized) return this.engine;
+      const ac = this.ensureContext();
+      if (!ac || ac.state === "suspended") return null;
+
+      const now = ac.currentTime;
+      const engineBus = ac.createGain();
+      engineBus.gain.setValueAtTime(1.0, now);
+
+      const engineMasterGain = ac.createGain();
+      engineMasterGain.gain.setValueAtTime(0.0001, now);
+
+      // Gentle master engine warmth EQ (tames harsh upper-mids so long flights never fatigue ears)
+      const masterTone = ac.createBiquadFilter();
+      masterTone.type = "lowpass";
+      masterTone.frequency.setValueAtTime(1450, now);
+      masterTone.Q.setValueAtTime(0.7, now);
+
+      engineBus.connect(masterTone);
+      masterTone.connect(engineMasterGain);
+      engineMasterGain.connect(this.masterComp || ac.destination);
+
+      // LAYER 1: Dual Detuned V12 Cylinder Firing Oscillators -> Warm Soft-Clip Exhaust Manifold
+      const v12OscA = ac.createOscillator();
+      const v12OscB = ac.createOscillator();
+      v12OscA.type = "sawtooth";
+      v12OscB.type = "sawtooth";
+      v12OscA.frequency.setValueAtTime(64, now);
+      v12OscB.frequency.setValueAtTime(64.5, now);
+
+      const v12PreGain = ac.createGain();
+      v12PreGain.gain.setValueAtTime(0.42, now);
+
+      const exhaustDrive = ac.createWaveShaper();
+      exhaustDrive.curve = this.makeWarmDriveCurve(2.35);
+      exhaustDrive.oversample = "2x";
+
+      const exhaustFilter = ac.createBiquadFilter();
+      exhaustFilter.type = "lowpass";
+      exhaustFilter.frequency.setValueAtTime(240, now);
+      exhaustFilter.Q.setValueAtTime(2.1, now);
+
+      const v12Gain = ac.createGain();
+      v12Gain.gain.setValueAtTime(0.32, now);
+
+      v12OscA.connect(v12PreGain);
+      v12OscB.connect(v12PreGain);
+      v12PreGain.connect(exhaustDrive);
+      exhaustDrive.connect(exhaustFilter);
+      exhaustFilter.connect(v12Gain);
+      v12Gain.connect(engineBus);
+
+      // LAYER 2: Deep Sub-Harmonic Engine Block Thrum (0.5x firing freq, boosted near ground)
+      const subOsc = ac.createOscillator();
+      subOsc.type = "triangle";
+      subOsc.frequency.setValueAtTime(32, now);
+      const subFilter = ac.createBiquadFilter();
+      subFilter.type = "lowpass";
+      subFilter.frequency.setValueAtTime(135, now);
+      const subGain = ac.createGain();
+      subGain.gain.setValueAtTime(0.36, now);
+      subOsc.connect(subFilter);
+      subFilter.connect(subGain);
+      subGain.connect(engineBus);
+
+      // LAYER 3: Rhythmic 3-Blade Propeller Chop (AM-Modulated Pink Noise)
+      const propNoise = ac.createBufferSource();
+      propNoise.buffer = this.pinkNoiseBuffer;
+      propNoise.loop = true;
+
+      const propFilter = ac.createBiquadFilter();
+      propFilter.type = "bandpass";
+      propFilter.frequency.setValueAtTime(320, now);
+      propFilter.Q.setValueAtTime(1.5, now);
+
+      const propAmp = ac.createGain();
+      propAmp.gain.setValueAtTime(0.28, now);
+
+      const propLfo = ac.createOscillator();
+      propLfo.type = "sine";
+      propLfo.frequency.setValueAtTime(16, now);
+      const propLfoDepth = ac.createGain();
+      propLfoDepth.gain.setValueAtTime(0.18, now);
+      propLfo.connect(propLfoDepth);
+      propLfoDepth.connect(propAmp.gain);
+
+      const propOutGain = ac.createGain();
+      propOutGain.gain.setValueAtTime(0.45, now);
+
+      propNoise.connect(propFilter);
+      propFilter.connect(propAmp);
+      propAmp.connect(propOutGain);
+      propOutGain.connect(engineBus);
+
+      // LAYER 4: Subtle Rolls-Royce Merlin Supercharger Harmonic Whine (blooms on takeoff & high altitude)
+      const scOsc = ac.createOscillator();
+      scOsc.type = "sine";
+      scOsc.frequency.setValueAtTime(280, now);
+      const scGain = ac.createGain();
+      scGain.gain.setValueAtTime(0.004, now);
+      scOsc.connect(scGain);
+      scGain.connect(engineBus);
+
+      // LAYER 5: Cockpit Slipstream & High-Altitude Air Rush (scales with altitude, speed & dive)
+      const windNoise = ac.createBufferSource();
+      windNoise.buffer = this.pinkNoiseBuffer;
+      windNoise.loop = true;
+
+      const windFilter = ac.createBiquadFilter();
+      windFilter.type = "bandpass";
+      windFilter.frequency.setValueAtTime(520, now);
+      windFilter.Q.setValueAtTime(0.85, now);
+
+      const windGain = ac.createGain();
+      windGain.gain.setValueAtTime(0.02, now);
+
+      windNoise.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(engineBus);
+
+      v12OscA.start(now);
+      v12OscB.start(now);
+      subOsc.start(now);
+      propNoise.start(now);
+      propLfo.start(now);
+      scOsc.start(now);
+      windNoise.start(now);
+
+      this.engine = {
+        engineBus,
+        engineMasterGain,
+        masterTone,
+        v12OscA,
+        v12OscB,
+        exhaustFilter,
+        v12Gain,
+        subOsc,
+        subGain,
+        propFilter,
+        propLfo,
+        propLfoDepth,
+        propOutGain,
+        scOsc,
+        scGain,
+        windFilter,
+        windGain,
+      };
+      this.engineInitialized = true;
+      return this.engine;
+    }
+
+    updateEngine(params) {
+      if (!params || !params.active || saveData.muted || document.hidden) {
+        if (this.engine && this.ctx) {
+          const now = this.ctx.currentTime;
+          this.engine.engineMasterGain.gain.setTargetAtTime(0.0001, now, 0.065);
+        }
+        return;
+      }
+
+      const rig = this.ensureEngineRig();
+      if (!rig || !this.ctx) return;
+
+      const now = this.ctx.currentTime;
+      const rpm = Math.max(0.12, Math.min(1.18, params.rpm || 0.55));
+      const throttle = Math.max(0.08, Math.min(1.1, params.throttle || 0.5));
+      const altitude = Math.max(0, Math.min(1, params.altitude || 0));
+      const speedNorm = Math.max(0, Math.min(1.15, params.speedNorm || 0.4));
+      const diveFactor = Math.max(0, Math.min(1, params.diveFactor || 0));
+      const sputter = params.sputter !== undefined ? params.sputter : 1.0;
+
+      // V12 fundamental firing frequency: ~54 Hz warm tarmac idle -> ~138 Hz cruise -> ~168 Hz peak takeoff/climb
+      const baseFreq = 46 + rpm * 108 + altitude * 9 + diveFactor * 14;
+      rig.v12OscA.frequency.setTargetAtTime(baseFreq, now, 0.055);
+      rig.v12OscB.frequency.setTargetAtTime(baseFreq * 1.0072, now, 0.055);
+      rig.subOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.06);
+
+      // Exhaust manifold tone opens crisply with throttle & climbs; deepens near ground (ground acoustic reflection)
+      const lowAltGroundBass = 1.0 - altitude * 0.55;
+      const exhaustCutoff = 165 + throttle * 310 + rpm * 130 + altitude * 95;
+      rig.exhaustFilter.frequency.setTargetAtTime(exhaustCutoff, now, 0.06);
+      rig.v12Gain.gain.setTargetAtTime((0.24 + throttle * 0.16) * sputter, now, 0.05);
+      rig.subGain.gain.setTargetAtTime((0.24 + lowAltGroundBass * 0.18 + throttle * 0.08) * sputter, now, 0.07);
+
+      // 3-blade propeller chop speed & acoustic bite (distinct runway spool-up thump -> smooth flight whirr)
+      const bladePassHz = 12.5 + rpm * 22.5 + diveFactor * 4.5;
+      rig.propLfo.frequency.setTargetAtTime(bladePassHz, now, 0.05);
+      const chopDepth = 0.24 - Math.min(0.11, rpm * 0.09);
+      rig.propLfoDepth.gain.setTargetAtTime(chopDepth, now, 0.07);
+      rig.propFilter.frequency.setTargetAtTime(220 + rpm * 360 + altitude * 140, now, 0.06);
+      rig.propOutGain.gain.setTargetAtTime((0.28 + throttle * 0.34) * sputter, now, 0.06);
+
+      // Subtle Merlin supercharger harmonic bloom during takeoff & high-altitude combat
+      rig.scOsc.frequency.setTargetAtTime(baseFreq * 3.15 + altitude * 75, now, 0.08);
+      const scLevel = (0.004 + Math.max(0, throttle - 0.45) * 0.022 + altitude * 0.014 + diveFactor * 0.012) * sputter;
+      rig.scGain.gain.setTargetAtTime(scLevel, now, 0.09);
+
+      // Slipstream & high-altitude air rush (crisper & airier higher up, swells in dives & fast flight)
+      rig.windFilter.frequency.setTargetAtTime(340 + speedNorm * 420 + altitude * 460 + diveFactor * 260, now, 0.08);
+      const windLevel = (0.018 + speedNorm * 0.12 + altitude * 0.13 + diveFactor * 0.11) * (0.4 + 0.6 * sputter);
+      rig.windGain.gain.setTargetAtTime(windLevel, now, 0.08);
+
+      // Master engine volume sits comfortably beneath gunfire & explosions while feeling powerful during takeoff
+      const targetMaster = (params.idle ? 0.11 : 0.145 + throttle * 0.078) * (0.35 + 0.65 * sputter);
+      rig.masterTone.frequency.setTargetAtTime(980 + throttle * 520 + altitude * 360, now, 0.08);
+      rig.engineMasterGain.gain.setTargetAtTime(targetMaster, now, 0.07);
+    }
+
+    duckEngineForExplosion() {
+      if (!this.engine || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const g = this.engine.engineBus.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(0.62, now + 0.04);
+      g.linearRampToValueAtTime(1.0, now + 0.48);
+    }
+
+    silenceEngineImmediate() {
+      if (!this.engine || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      this.engine.engineMasterGain.gain.setTargetAtTime(0.0001, now, 0.03);
     }
 
     playThrottle() {
@@ -616,7 +986,9 @@
     playExplosion() {
       const ac = this.ensureContext();
       if (!ac) return;
+      this.duckEngineForExplosion();
       const now = ac.currentTime;
+      const dest = this.masterComp || ac.destination;
       if (this.noiseBuffer) {
         const src = ac.createBufferSource();
         src.buffer = this.noiseBuffer;
@@ -629,7 +1001,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
         src.connect(lp);
         lp.connect(gain);
-        gain.connect(ac.destination);
+        gain.connect(dest);
         src.start(now);
         src.stop(now + 0.62);
       }
@@ -641,7 +1013,7 @@
       bGain.gain.setValueAtTime(0.24, now);
       bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
       boom.connect(bGain);
-      bGain.connect(ac.destination);
+      bGain.connect(dest);
       boom.start(now);
       boom.stop(now + 0.5);
     }
@@ -714,10 +1086,11 @@
   let invulnTimer = 0;
   let phaseBannerTimer = 0;
 
-  // Dogfight (Combate Aéreo) state
+  // Dogfight (Combate Aéreo) state (+50% aircraft armor durability: 150 vs old 100/3-hit scale)
   let activeMode = "classic"; // 'classic' | 'dogfight'
-  let playerHp = 3;
-  const maxPlayerHp = 3;
+  const maxPlayerHp = 150;
+  const PLAYER_HIT_DAMAGE = 33;
+  let playerHp = maxPlayerHp;
   let rockets = 2;
   let activeWeapon = "standard"; // 'standard' | 'spread' | 'cannon' | 'rapid'
   let weaponTimer = 0;
@@ -728,10 +1101,11 @@
   let powerupDropCooldown = 0;
   let sectorsSinceItem = 0;
   let sectorsSincePowerup = 0;
+  let lastCollectibleType = null;
   const MAX_ACTIVE_COLLECTIBLES = 2;
   let wave = 1;
   let waveKills = 0;
-  let waveTarget = 20;
+  let waveTarget = 40;
   let runKills = 0;
   let runBossKills = 0;
   let enemySpawnTimer = 0.8;
@@ -739,17 +1113,19 @@
   let enemies = [];
   let playerBullets = [];
   let enemyBullets = [];
+  const muzzleFlash = { timer: 0, maxTimer: 0.08, style: "standard", side: 1 };
   const keysDown = new Set();
   const pointerState = { active: false, x: 240, y: PLAY_H * 0.46 };
 
   // Multi-touch Mobile Controls State
-  const MAX_PARTICLES = 260;
+  const MAX_PARTICLES = 340;
   const MAX_DEBRIS = 64;
   const joyState = { pointerId: null, x: 0, y: 0, centerX: 0, centerY: 0, maxR: 42 };
   let fireHoldPointerId = null;
   let classicFireHoldPointerId = null;
   let rotateDismissed = false;
   const hudCache = {};
+  const sceneSnapshot = {};
 
   let lastTime = 0;
   let elapsed = 0;
@@ -759,6 +1135,17 @@
   let planeDestroyed = false;
   let crashRevealTimer = 0;
   let crashSmokeTimer = 0;
+
+  // Automatic Airfield Takeoff Sequence state
+  const takeoff = {
+    active: false,
+    timer: 0,
+    duration: 2.65,
+    airfieldX: 0,
+    gearDeploy: 1,
+    liftedOff: false,
+    speed: 0,
+  };
 
   const plane = {
     x: 240,
@@ -828,10 +1215,12 @@
     }));
 
     searchlights = [
-      { x: 140, angle: -0.36, dir: 1, speed: 0.42, width: 78 },
-      { x: 430, angle: 0.08, dir: -1, speed: 0.34, width: 72 },
-      { x: 720, angle: -0.14, dir: 1, speed: 0.38, width: 76 },
-      { x: 990, angle: 0.34, dir: -1, speed: 0.4, width: 80 },
+      { x: 110, angle: -0.42, dir: 1, speed: 0.46, width: 78 },
+      { x: 295, angle: 0.14, dir: -1, speed: 0.35, width: 72 },
+      { x: 485, angle: -0.18, dir: 1, speed: 0.41, width: 76 },
+      { x: 675, angle: 0.28, dir: -1, speed: 0.37, width: 74 },
+      { x: 865, angle: -0.26, dir: 1, speed: 0.44, width: 78 },
+      { x: 1030, angle: 0.38, dir: -1, speed: 0.39, width: 80 },
     ];
 
     initBackgroundWar();
@@ -1429,56 +1818,147 @@
     autoFireToggleBtn.textContent = autoOn ? "AUTO-TIRO: ON" : "AUTO-TIRO: OFF";
   }
 
+  const STAGE_FLAGS_SVG = {
+    1: `<svg viewBox="0 0 24 24"><rect x="0" y="0" width="8.2" height="24" fill="#1e4fa3"/><rect x="8" y="0" width="8" height="24" fill="#f2f3f0"/><rect x="15.8" y="0" width="8.2" height="24" fill="#cf2a2a"/><ellipse cx="9" cy="6" rx="7" ry="4" fill="#ffffff" opacity="0.28"/></svg>`,
+    2: `<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="#193b87"/><path d="M0 0L24 24M24 0L0 24" stroke="#f2f3f0" stroke-width="4.2"/><path d="M0 0L24 24M24 0L0 24" stroke="#cc2626" stroke-width="2"/><path d="M12 0V24M0 12H24" stroke="#f2f3f0" stroke-width="6"/><path d="M12 0V24M0 12H24" stroke="#cc2626" stroke-width="3.2"/><ellipse cx="9" cy="6" rx="7" ry="4" fill="#ffffff" opacity="0.22"/></svg>`,
+    3: `<svg viewBox="0 0 24 24"><rect y="0" width="24" height="8.2" fill="#c92828"/><rect y="8" width="24" height="8" fill="#f2f3f0"/><rect y="15.8" width="24" height="8.2" fill="#1d2024"/><circle cx="12" cy="12" r="2.6" fill="#d9a32b"/><ellipse cx="9" cy="6" rx="7" ry="4" fill="#ffffff" opacity="0.22"/></svg>`,
+    4: `<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="#b82020"/><path d="M12 5.5l1.6 4.2 4.5.3-3.5 2.8 1.1 4.4L12 14.7l-3.7 2.5 1.1-4.4-3.5-2.8 4.5-.3z" fill="#f5c842"/><ellipse cx="9" cy="6" rx="7" ry="4" fill="#ffffff" opacity="0.22"/></svg>`,
+    5: `<svg viewBox="0 0 24 24"><rect y="0" width="24" height="8.2" fill="#1f2226"/><rect y="8" width="24" height="8" fill="#d63229"/><rect y="15.8" width="24" height="8.2" fill="#ebb534"/><ellipse cx="9" cy="6" rx="7" ry="4" fill="#ffffff" opacity="0.22"/></svg>`,
+  };
+
+  const WEAPON_ICONS_SVG = {
+    standard: `<svg viewBox="0 0 32 20" width="24" height="16"><g transform="rotate(-14 16 10)"><rect x="13" y="6.5" width="15" height="2.4" rx="0.8" fill="#2c3133" stroke="#111415" stroke-width="0.9"/><rect x="5" y="5.5" width="11" height="5.5" rx="1.2" fill="#4e5559" stroke="#121517" stroke-width="1"/><rect x="1" y="7" width="4.5" height="3.2" rx="0.8" fill="#3a3f42" stroke="#121517" stroke-width="0.9"/><rect x="9.5" y="10.8" width="4.2" height="5.8" rx="0.8" fill="#b8842e" stroke="#2c1d07" stroke-width="0.9"/><line x1="10.5" y1="12.4" x2="12.8" y2="12.4" stroke="#f5d57a" stroke-width="0.8"/><line x1="10.5" y1="14.2" x2="12.8" y2="14.2" stroke="#f5d57a" stroke-width="0.8"/><rect x="7" y="6.8" width="6.5" height="1.4" fill="#8e979c" opacity="0.55"/></g></svg>`,
+    spread: `<svg viewBox="0 0 32 20" width="24" height="16"><path d="M5 10L17 4M5 10H24M5 10L17 16" stroke="#ffd27a" stroke-width="2.2" stroke-linecap="round"/><path d="M18 2.5l5 1.8-4.5 2.5zM22 8l6 2-6 2zM18 17.5l5-1.8-4.5-2.5z" fill="#fff3c2"/><circle cx="6" cy="10" r="3.4" fill="#ff8938" stroke="#361404" stroke-width="1"/></svg>`,
+    cannon: `<svg viewBox="0 0 32 20" width="24" height="16"><rect x="12" y="4.5" width="16" height="3.4" rx="1" fill="#9bc6ff" stroke="#122440" stroke-width="1"/><rect x="12" y="11.5" width="16" height="3.4" rx="1" fill="#9bc6ff" stroke="#122440" stroke-width="1"/><rect x="3" y="4" width="11" height="11.5" rx="2" fill="#3b5e8f" stroke="#101e33" stroke-width="1.1"/><circle cx="28" cy="6.2" r="1.8" fill="#ffffff"/><circle cx="28" cy="13.2" r="1.8" fill="#ffffff"/></svg>`,
+    rapid: `<svg viewBox="0 0 32 20" width="24" height="16"><rect x="11" y="5" width="16" height="2" rx="0.8" fill="#9efff0"/><rect x="11" y="9" width="18" height="2" rx="0.8" fill="#ffffff"/><rect x="11" y="13" width="16" height="2" rx="0.8" fill="#9efff0"/><rect x="3" y="4.5" width="9.5" height="11" rx="2" fill="#1f6e64" stroke="#092925" stroke-width="1.1"/><rect x="20" y="4.2" width="2.4" height="11.6" rx="0.6" fill="#5ce6d0" stroke="#0b3630" stroke-width="0.8"/></svg>`,
+  };
+
+  const WEAPON_SHORT_LABELS = {
+    standard: ".50 CAL",
+    spread: "TIRO TRIPLO",
+    cannon: "CANHÃO 20MM",
+    rapid: "RAJADA RÁPIDA",
+  };
+
+  function triggerHudAnim(el, cls) {
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
   function updateFlightHUD() {
     const st = getCurrentStage();
-    setTextCached(scoreValueEl, "score", String(score));
-    setTextCached(hudCollectCount, "collect", `★ ${collectedCount}`);
-    setTextCached(hudCoinCount, "coins", `🪙 ${runCoins}`);
+    if (scoreValueEl) setTextCached(scoreValueEl, "score", String(score));
+
+    if (hudCache.collectVal !== collectedCount) {
+      const grew = hudCache.collectVal !== undefined && collectedCount > hudCache.collectVal;
+      hudCache.collectVal = collectedCount;
+      setTextCached(hudCollectCount, "collect", String(collectedCount));
+      if (grew) triggerHudAnim(collectStatItem, "hud-pop");
+    }
+    if (hudCache.coinVal !== runCoins) {
+      const grew = hudCache.coinVal !== undefined && runCoins > hudCache.coinVal;
+      hudCache.coinVal = runCoins;
+      setTextCached(hudCoinCount, "coins", String(runCoins));
+      if (grew) triggerHudAnim(coinStatItem, "hud-pop");
+    }
+
+    // Stage header + 3D glossy country flag roundel
+    setTextCached(hudStageName, "stageName", `FASE ${st.id} · ${st.shortName.toUpperCase()}`);
+    if (hudStageFlag && hudCache.flagId !== st.id) {
+      hudCache.flagId = st.id;
+      hudStageFlag.innerHTML = STAGE_FLAGS_SVG[st.id] || STAGE_FLAGS_SVG[1];
+    }
+
     syncMobileControlsVisibility();
 
     if (activeMode === "dogfight") {
-      setTextCached(hudStageName, "stageName", `FASE ${st.id} · ${st.shortName.toUpperCase()}`);
       if (Number.isFinite(waveTarget)) {
         const pct = Math.min(100, (waveKills / waveTarget) * 100);
         const pctStr = `${pct}%`;
         if (hudCache.barW !== pctStr) {
+          const grew = hudCache.prevKills !== undefined && waveKills > hudCache.prevKills;
+          hudCache.prevKills = waveKills;
           hudCache.barW = pctStr;
           stageProgressBar.style.width = pctStr;
+          if (grew) triggerHudAnim(stageHudPlate, "hud-pop");
         }
         setTextCached(
           hudStageProgress,
           "stageProg",
-          bossSpawnedInWave ? `${waveKills}/${waveTarget} · CHEFE` : `${waveKills}/${waveTarget} abates`
+          bossSpawnedInWave ? `${waveKills}/${waveTarget} · CHEFE` : `${waveKills}/${waveTarget} ABATES`
         );
       } else {
         if (hudCache.barW !== "100%") {
           hudCache.barW = "100%";
           stageProgressBar.style.width = "100%";
         }
-        setTextCached(hudStageProgress, "stageProg", `${waveKills} abates · ∞`);
+        setTextCached(hudStageProgress, "stageProg", `${waveKills} ABATES · ∞`);
       }
 
+      // Plate 2: Blindagem (+50% HP bar) & Foguetes
       dogfightVitals.classList.remove("hidden");
-      setTextCached(
-        hudHpHearts,
-        "hearts",
-        "♥".repeat(Math.max(0, playerHp)) + "♡".repeat(Math.max(0, maxPlayerHp - playerHp))
-      );
-      setTextCached(hudRocketCount, "rockets", `🚀 ${rockets}`);
+      const hpClamped = Math.max(0, Math.min(maxPlayerHp, Math.round(playerHp)));
+      const hpPct = (hpClamped / maxPlayerHp) * 100;
+      const hpPctStr = `${hpPct}%`;
+      if (hudCache.hpPct !== hpPctStr) {
+        const healed = hudCache.prevHp !== undefined && hpClamped > hudCache.prevHp;
+        hudCache.prevHp = hpClamped;
+        hudCache.hpPct = hpPctStr;
+        if (hudArmorFill) hudArmorFill.style.width = hpPctStr;
+        if (hudArmorGhost) hudArmorGhost.style.width = hpPctStr;
+        if (healed) triggerHudAnim(armorBarBox, "hud-pop");
+      }
+      setTextCached(hudArmorText, "armorVal", `${hpClamped}/${maxPlayerHp}`);
+      const isLow = hpPct <= 30;
+      const isMid = !isLow && hpPct <= 60;
+      if (armorBarBox) {
+        armorBarBox.classList.toggle("low-armor", isLow);
+        armorBarBox.classList.toggle("mid-armor", isMid);
+        armorBarBox.classList.toggle("has-shield", Boolean(hasShield));
+      }
+      dogfightVitals.classList.toggle("low-armor", isLow);
+
+      if (hudCache.rocketVal !== rockets) {
+        const changed = hudCache.rocketVal !== undefined;
+        hudCache.rocketVal = rockets;
+        setTextCached(hudRocketCount, "rockets", `x${rockets}`);
+        if (changed) triggerHudAnim(rocketStatBox, "hud-pop");
+      }
       setTextCached(touchRocketCount, "touchRockets", `FOGUETE (${rockets})`);
-      weaponBadge.classList.remove("hidden");
-      const wSpec = WEAPON_SYSTEMS[activeWeapon] || WEAPON_SYSTEMS.standard;
+
+      // Plate 3: Copper Riveted Weapon Plaque
+      const wKey = WEAPON_SHORT_LABELS[activeWeapon] ? activeWeapon : "standard";
+      const isTimed = weaponTimer > 0 && wKey !== "standard";
+      if (hudCache.weaponKey !== wKey) {
+        const switched = hudCache.weaponKey !== undefined;
+        hudCache.weaponKey = wKey;
+        weaponBadge.dataset.weapon = wKey;
+        if (weaponIconSlot) weaponIconSlot.innerHTML = WEAPON_ICONS_SVG[wKey] || WEAPON_ICONS_SVG.standard;
+        if (switched) triggerHudAnim(weaponBadge, "hud-pop");
+      }
+      weaponBadge.classList.toggle("timed", isTimed);
       setTextCached(
-        weaponBadge,
-        "weapon",
-        weaponTimer > 0 && activeWeapon !== "standard"
-          ? `${wSpec.label} · ${Math.ceil(weaponTimer)}s`
-          : wSpec.label
+        weaponLabelText,
+        "weaponLabel",
+        isTimed ? `${WEAPON_SHORT_LABELS[wKey]} · ${Math.ceil(weaponTimer)}s` : WEAPON_SHORT_LABELS[wKey]
       );
+      if (weaponTimerFill) {
+        const tPct = isTimed ? Math.max(0, Math.min(100, (weaponTimer / 12.0) * 100)) : 0;
+        weaponTimerFill.style.width = `${tPct}%`;
+      }
     } else {
       dogfightVitals.classList.add("hidden");
-      weaponBadge.classList.add("hidden");
-      setTextCached(hudStageName, "stageName", `FASE ${st.id} · ${st.shortName.toUpperCase()}`);
+      if (hudCache.weaponKey !== "standard") {
+        hudCache.weaponKey = "standard";
+        weaponBadge.dataset.weapon = "standard";
+        if (weaponIconSlot) weaponIconSlot.innerHTML = WEAPON_ICONS_SVG.standard;
+      }
+      weaponBadge.classList.remove("timed");
+      setTextCached(weaponLabelText, "weaponLabel", ".50 CAL");
+      if (weaponTimerFill) weaponTimerFill.style.width = "0%";
+
       if (Number.isFinite(st.targetSectors)) {
         const pct = Math.min(100, (stageSectors / st.targetSectors) * 100);
         const pctStr = `${pct}%`;
@@ -1486,13 +1966,13 @@
           hudCache.barW = pctStr;
           stageProgressBar.style.width = pctStr;
         }
-        setTextCached(hudStageProgress, "stageProg", `${stageSectors}/${st.targetSectors}`);
+        setTextCached(hudStageProgress, "stageProg", `${stageSectors}/${st.targetSectors} SETORES`);
       } else {
         if (hudCache.barW !== "100%") {
           hudCache.barW = "100%";
           stageProgressBar.style.width = "100%";
         }
-        setTextCached(hudStageProgress, "stageProg", `${stageSectors} · ∞`);
+        setTextCached(hudStageProgress, "stageProg", `${stageSectors} SETORES · ∞`);
       }
     }
 
@@ -1536,7 +2016,7 @@
   }
 
   function getDogfightPhaseTarget(stageObj) {
-    return Number.isFinite(stageObj.targetSectors) ? stageObj.targetSectors + 4 : Infinity;
+    return Number.isFinite(stageObj.targetSectors) ? stageObj.targetSectors + 8 : Infinity;
   }
 
   function prepareMission(startStageId) {
@@ -1569,6 +2049,7 @@
     powerupDropCooldown = 0;
     sectorsSinceItem = 1;
     sectorsSincePowerup = 2;
+    lastCollectibleType = null;
     wave = startSt.id;
     waveKills = 0;
     waveTarget = getDogfightPhaseTarget(startSt);
@@ -1579,17 +2060,25 @@
     enemies = [];
     playerBullets = [];
     enemyBullets = [];
+    muzzleFlash.timer = 0;
     pointerState.active = false;
     keysDown.clear();
 
-    plane.x = activeMode === "dogfight" ? 180 : 240;
-    plane.y = PLAY_H * 0.46;
+    // Park player warbird on the WWII airfield runway ready for automatic takeoff
+    plane.x = 128;
+    plane.y = PLAY_H - 22;
     plane.vy = 0;
-    plane.rotation = 0;
+    plane.rotation = -0.09;
     plane.crashRoll = 0;
     planeDestroyed = false;
     crashRevealTimer = 0;
     crashSmokeTimer = 0;
+    takeoff.active = false;
+    takeoff.timer = 0;
+    takeoff.airfieldX = 0;
+    takeoff.gearDeploy = 1;
+    takeoff.liftedOff = false;
+    takeoff.speed = 0;
     obstacles = [];
     collectibles = [];
     particles = [];
@@ -1600,16 +2089,34 @@
 
     const st = getCurrentStage();
     state = "ready";
+    if (readyStageRoundel) {
+      readyStageRoundel.innerHTML =
+        st.id === 1
+          ? `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#c92d25"/><circle cx="12" cy="12" r="7" fill="#f2f1ec"/><circle cx="12" cy="12" r="3.8" fill="#1d4d9c"/><ellipse cx="9.5" cy="7.5" rx="5" ry="2.6" fill="#ffffff" opacity="0.32"/></svg>`
+          : STAGE_FLAGS_SVG[st.id] || STAGE_FLAGS_SVG[1];
+    }
+
     if (activeMode === "dogfight") {
       readyStageTag.textContent = `COMBATE AÉREO · FASE ${st.id} (${st.name.toUpperCase()})`;
       readyStageGoal.textContent = Number.isFinite(waveTarget)
-        ? `Meta: abata ${waveTarget} inimigos (e o chefe!) para avançar. WASD/Setas voa · Espaço/Clique atira · Shift foguete.`
+        ? `Meta: abata ${waveTarget} inimigos (e o chefe!) para avançar.`
         : "Fase Final Infinita: enfrente todos os esquadrões e acumule moedas!";
+      if (readyControlsLine) {
+        readyControlsLine.innerHTML =
+          `<kbd class="go-keycap">WASD</kbd> / <kbd class="go-keycap">Setas</kbd> voa <span class="ready-dot">·</span> ` +
+          `<kbd class="go-keycap">Espaço</kbd> / Clique atira <span class="ready-dot">·</span> ` +
+          `<kbd class="go-keycap">Shift</kbd> foguete.`;
+      }
     } else {
-      readyStageTag.textContent = `FASE ${st.id} · ${st.name.toUpperCase()}`;
+      readyStageTag.textContent = `VOO RASANTE · FASE ${st.id} (${st.name.toUpperCase()})`;
       readyStageGoal.textContent = Number.isFinite(st.targetSectors)
-        ? `Meta: ${st.targetSectors} setores. Atire com F/Shift/Botão Direito para destruir barreiras e inimigos!`
+        ? `Meta: atravesse ${st.targetSectors} setores para avançar.`
         : "Modo Infinito: quebre barreiras, abata inimigos e junte moedas!";
+      if (readyControlsLine) {
+        readyControlsLine.innerHTML =
+          `<kbd class="go-keycap">Espaço</kbd> / Clique sobe <span class="ready-dot">·</span> ` +
+          `<kbd class="go-keycap">F</kbd> / <kbd class="go-keycap">Shift</kbd> atira nos obstáculos.`;
+      }
     }
 
     startScreenOverlay.classList.add("hidden");
@@ -1622,31 +2129,64 @@
   }
 
   function beginFlight() {
-    state = "playing";
+    state = "takeoff";
+    takeoff.active = true;
+    takeoff.timer = 0;
+    takeoff.airfieldX = 0;
+    takeoff.gearDeploy = 1;
+    takeoff.liftedOff = false;
+    takeoff.speed = 26;
+    plane.x = 128;
+    plane.y = PLAY_H - 22;
+    plane.vy = 0;
+    plane.rotation = -0.09;
+
     hideCombatOverlays();
     syncMobileControlsVisibility();
     updatePauseUI();
+    emitExhaust(10, true);
+    sfx.playThrottle();
+  }
+
+  function completeTakeoff() {
+    const targetX = activeMode === "dogfight" ? 180 : 240;
+    const targetY = PLAY_H * 0.46;
+    takeoff.active = false;
+    takeoff.gearDeploy = 0;
+    plane.x = targetX;
+    plane.y = targetY;
+    plane.vy = 0;
+    plane.rotation = 0;
+
+    state = "playing";
+    syncMobileControlsVisibility();
+    updatePauseUI();
+    addFloatingText(plane.x + 26, plane.y - 28, "EM VOO! ASSUMA O CONTROLE!", "#ffe89a");
+
     if (activeMode === "dogfight") {
+      enemySpawnTimer = 0.45;
       spawnEnemy("scout");
     } else {
-      spawnObstacle(W + 80);
-      spawnObstacle(W + 80 + OBSTACLE_SPACING);
-      spawnObstacle(W + 80 + OBSTACLE_SPACING * 2);
-      flap();
+      spawnObstacle(W + 170);
+      spawnObstacle(W + 170 + OBSTACLE_SPACING);
+      spawnObstacle(W + 170 + OBSTACLE_SPACING * 2);
+      plane.vy = FLAP_IMPULSE * 0.52;
+      emitExhaust(5, true);
     }
   }
 
   function chooseItemType() {
-    const canPowerup = sectorsSincePowerup >= 5 && powerupDropCooldown <= 0;
+    const profile = getStageLootProfile();
+    const canPowerup = sectorsSincePowerup >= profile.classicPowerupSectors && powerupDropCooldown <= 0;
     if (!canPowerup) {
-      return Math.random() < 0.78 ? "coin" : "medal";
+      return Math.random() < 0.74 ? "coin" : "medal";
     }
-    const roll = Math.random();
-    if (roll < 0.48) return "coin";
-    if (roll < 0.68 && !hasShield) return "shield";
-    if (roll < 0.85) return "combo";
-    if (roll < 0.95) return "medal";
-    return "ace";
+    const w = { ...profile.classicWeights };
+    if (hasShield) w.shield = 0;
+    if (multiplierTimer > 3.0) w.combo = Math.round(w.combo * 0.2);
+    const chosen = pickWeightedLoot(w, lastCollectibleType);
+    lastCollectibleType = chosen;
+    return chosen;
   }
 
   function spawnObstacle(xPos) {
@@ -1681,7 +2221,7 @@
           broken: false,
           hitFlash: 0,
         };
-      } else if (hazardRoll < 0.54) {
+      } else if (hazardRoll < 0.67) {
         const hp = 2 + Math.floor(currentStageIdx / 2);
         enemy = {
           y: gapTop + gap * 0.5,
@@ -1708,11 +2248,12 @@
     sectorsSinceItem += 1;
     sectorsSincePowerup += 1;
 
-    // Controlled Voo Rasante item pacing: never flood consecutive pillars, max 2 items active
+    // Controlled stage-balanced Voo Rasante item pacing
+    const lootProfile = getStageLootProfile();
     const allowClassicSpawn =
-      collectibles.length < MAX_ACTIVE_COLLECTIBLES &&
+      collectibles.length < lootProfile.maxActive &&
       sectorsSinceItem >= 2 &&
-      (sectorsSinceItem >= 3 || Math.random() < 0.45);
+      (sectorsSinceItem >= 3 || Math.random() < 0.48 + lootProfile.dropBonus);
 
     if (allowClassicSpawn) {
       const inGap = !barricade && !enemy && (!prevObs || Math.random() < 0.42);
@@ -1720,7 +2261,7 @@
       sectorsSinceItem = 0;
       if (itemType === "shield" || itemType === "combo" || itemType === "ace") {
         sectorsSincePowerup = 0;
-        powerupDropCooldown = 7.5;
+        powerupDropCooldown = lootProfile.classicCooldown;
       }
       const currCenter = (gapTop + gapBottom) * 0.5;
       let itemX;
@@ -1741,16 +2282,30 @@
         itemY = Math.max(minCorridor, Math.min(maxCorridor, avgCenter + (Math.random() - 0.5) * 32));
       }
 
+      const initVy = (Math.random() < 0.5 ? -1 : 1) * (46 + Math.random() * 28);
       collectibles.push({
         x: itemX,
         baseY: itemY,
         y: itemY,
+        vx: (Math.random() - 0.5) * 32,
+        vy: initVy,
+        cruiseSpeed: 58 + Math.random() * 24,
+        steerTimer: 0.8 + Math.random() * 1.1,
+        life: 0,
+        maxLife: 16,
         type: itemType,
-        radius: 15,
+        radius: 16,
         phase: Math.random() * Math.PI * 2,
         collected: false,
       });
     }
+  }
+
+  function triggerMuzzleFlash(style, duration = 0.075) {
+    muzzleFlash.style = style || "standard";
+    muzzleFlash.maxTimer = duration;
+    muzzleFlash.timer = duration;
+    muzzleFlash.side = -muzzleFlash.side;
   }
 
   function fireClassicGuns() {
@@ -1763,9 +2318,11 @@
       vx: 820,
       vy: 0,
       damage: dmg,
+      style: "standard",
       isRocket: false,
       life: 0,
     });
+    triggerMuzzleFlash("standard", 0.07);
     sfx.playGunshot();
   }
 
@@ -1797,10 +2354,10 @@
             obs.barricade.hp -= b.damage;
             obs.barricade.hitFlash = 0.12;
             hit = true;
-            emitBurst(b.x, b.y, ["#e0b464", "#ffae42", "#594834"], 7, 110);
+            emitWeaponImpact(b.x, b.y, b);
             if (obs.barricade.hp <= 0) {
               obs.barricade.broken = true;
-              const pts = addPoints(120);
+              addPoints(120);
               const c = awardCoins(10);
               emitBurst(
                 obs.x + OBSTACLE_WIDTH * 0.5,
@@ -1809,7 +2366,7 @@
                 24,
                 190
               );
-              addFloatingText(obs.x + 38, (obs.gapTop + obs.gapBottom) * 0.5, `+${pts} · +${c}🪙`, "#ffd86b");
+              addFloatingText(obs.x + 38, (obs.gapTop + obs.gapBottom) * 0.5, `+${c} 🪙`, "#ffd86b");
               sfx.playEnemyHit();
               updateFlightHUD();
             } else {
@@ -1827,13 +2384,13 @@
             obs.enemy.hp -= b.damage;
             obs.enemy.hitFlash = 0.12;
             hit = true;
-            emitBurst(b.x, b.y, ["#ffe28a", "#ffae42"], 7, 100);
+            emitWeaponImpact(b.x, b.y, b);
             if (obs.enemy.hp <= 0) {
               obs.enemy.alive = false;
-              const pts = addPoints(150);
+              addPoints(150);
               const c = awardCoins(15);
               spawnEnemyWreckage(ex, ey, "scout", null);
-              addFloatingText(ex, ey - 16, `+${pts} · +${c}🪙`, "#ffd86b");
+              addFloatingText(ex, ey - 16, `+${c} 🪙`, "#ffd86b");
               sfx.playExplosion();
               updateFlightHUD();
             } else {
@@ -1886,10 +2443,10 @@
     if (kind === "bomber" && bossSpec) {
       return { top: bossSpec.top || "#4e5946", bot: bossSpec.bot || "#2b3228" };
     }
-    if (kind === "heavy_gunship") return { top: "#3a4a57", bot: "#222b33" };
-    if (kind === "stuka") return { top: "#7d744d", bot: "#4c472f" };
-    if (kind === "interceptor") return { top: "#7c2e28", bot: "#4a1c18" };
-    return { top: "#4f565c", bot: "#2e3338" };
+    if (kind === "heavy_gunship") return { top: "#4b4c3b", bot: "#f4be34" };
+    if (kind === "stuka") return { top: "#354231", bot: "#f0bc32" };
+    if (kind === "interceptor") return { top: "#364036", bot: "#f5b618" };
+    return { top: "#1b3c2f", bot: "#8f9d98" };
   }
 
   function pushDebrisPiece(piece) {
@@ -2059,6 +2616,75 @@
     }
   }
 
+  function emitWeaponImpact(x, y, bullet, armored = false) {
+    if (armored) {
+      emitBurst(x, y, ["#9fe4ff", "#ffffff", "#5fa8c9"], 6, 115);
+      return;
+    }
+    if (bullet && bullet.isRocket) {
+      emitBurst(x, y, ["#ff6e2e", "#ffb84d", "#fff6d6", "#4b4e4a"], 22, 195);
+      if (particles.length < MAX_PARTICLES) {
+        particles.push({
+          isRing: true,
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          size: 46,
+          life: 0,
+          maxLife: 0.24,
+          color: "#fff3cc",
+          gravity: 0,
+        });
+      }
+      if (saveData.shake && shakeTime < 0.08) {
+        shakeTime = 0.12;
+        shakeStrength = Math.max(shakeStrength, 3.6);
+      }
+      return;
+    }
+
+    const style = bullet ? bullet.style : "standard";
+    if (style === "cannon") {
+      if (particles.length < MAX_PARTICLES) {
+        particles.push({
+          isRing: true,
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          size: 44,
+          life: 0,
+          maxLife: 0.22,
+          color: "#79a8ff",
+          gravity: 0,
+        });
+      }
+      emitBurst(x, y, ["#79a8ff", "#d4e8ff", "#ffffff"], 11, 145);
+    } else if (style === "spread") {
+      emitBurst(x, y, ["#ff7330", "#ffbd59", "#fff4cc"], 9, 130);
+    } else if (style === "rapid") {
+      emitBurst(x, y, ["#5ce6d0", "#c4fff5", "#ffffff"], 6, 115);
+    } else {
+      emitBurst(x, y, ["#ffe588", "#ffae42", "#ffffff"], 7, 105);
+    }
+  }
+
+  function emitProjectileTrail(x, y, color, size, maxLife, vx = -60, vy = 0, gravity = 0) {
+    if (!saveData.fx || particles.length >= MAX_PARTICLES - 50) return;
+    particles.push({
+      x,
+      y,
+      vx,
+      vy,
+      size,
+      life: 0,
+      maxLife,
+      color,
+      gravity,
+    });
+  }
+
   function spawnFlakBurst() {
     flakBursts.push({
       x: W + 30,
@@ -2184,9 +2810,11 @@
     newRecordBadgeEl.classList.toggle("hidden", !window.__lastRunIsNewRecord);
 
     const medal = getMedalInfo(score);
-    medalBadgeEl.className = `medal ${medal.cls}`;
-    medalBadgeEl.textContent = medal.symbol;
+    medalBadgeEl.className = `go-medal-wrap ${medal.cls}`;
     medalTitleEl.textContent = medal.title;
+    if (finalStageFlagEl) {
+      finalStageFlagEl.innerHTML = STAGE_FLAGS_SVG[st.id] || STAGE_FLAGS_SVG[1];
+    }
 
     phaseBanner.classList.add("hidden");
     flightHud.classList.add("hidden");
@@ -2322,45 +2950,110 @@
     if (powerupDropCooldown > 0) powerupDropCooldown = Math.max(0, powerupDropCooldown - dt);
     if (combatDropCooldown > 0) combatDropCooldown = Math.max(0, combatDropCooldown - dt);
     const magnetRange = 28 + (saveData.upgrades.magnet || 0) * 85;
+    const minX = 92;
+    const maxX = W - 92;
+    const minY = 78;
+    const maxY = PLAY_H - 76;
+
     for (let i = collectibles.length - 1; i >= 0; i--) {
       const item = collectibles[i];
-      item.x -= speed * dt;
-      item.phase += dt * 4.5;
-      item.y = item.baseY + Math.sin(item.phase) * 7;
+      item.phase += dt * 4.2;
+      item.life = (item.life || 0) + dt;
+      item.steerTimer = (item.steerTimer || 0) - dt;
+
+      if (activeMode === "dogfight") {
+        // Free-roaming aerial flight across all directions so the pilot actively chases the item (gentle, readable speed)
+        const expiring = item.life >= (item.maxLife || 13.5);
+        if (expiring) {
+          item.vx += (-150 - item.vx) * Math.min(1, dt * 2.2);
+          item.vy *= Math.max(0, 1 - dt * 1.5);
+        } else {
+          if (item.steerTimer <= 0) {
+            item.steerTimer = 1.25 + Math.random() * 1.2;
+            const ang = Math.random() * Math.PI * 2;
+            const spd = item.cruiseSpeed || 84;
+            item.targetVx = Math.cos(ang) * spd;
+            item.targetVy = Math.sin(ang) * spd;
+          }
+          const tvx = item.targetVx !== undefined ? item.targetVx : item.vx || -78;
+          const tvy = item.targetVy !== undefined ? item.targetVy : item.vy || 42;
+          item.vx = (item.vx || tvx) + (tvx - (item.vx || tvx)) * Math.min(1, dt * 2.4);
+          item.vy = (item.vy || tvy) + (tvy - (item.vy || tvy)) * Math.min(1, dt * 2.4);
+
+          // Soft curved boundary steering so items fly to all sides of the screen without escaping early
+          if (item.x < minX) {
+            item.x = minX;
+            item.vx = Math.abs(item.vx);
+            item.targetVx = Math.abs(tvx);
+          } else if (item.x > maxX) {
+            item.x = maxX;
+            item.vx = -Math.abs(item.vx);
+            item.targetVx = -Math.abs(tvx);
+          }
+          if (item.baseY < minY) {
+            item.baseY = minY;
+            item.vy = Math.abs(item.vy);
+            item.targetVy = Math.abs(tvy);
+          } else if (item.baseY > maxY) {
+            item.baseY = maxY;
+            item.vy = -Math.abs(item.vy);
+            item.targetVy = -Math.abs(tvy);
+          }
+        }
+        item.x += (item.vx || 0) * dt;
+        item.baseY += (item.vy || 0) * dt;
+        item.y = item.baseY + Math.sin(item.phase) * 5.5;
+      } else {
+        // Voo Rasante: scrolls with stage while weaving gently up/down & slightly sideways so pilot must pursue it
+        if (item.steerTimer <= 0) {
+          item.steerTimer = 0.85 + Math.random() * 0.9;
+          item.vy = (Math.random() < 0.5 ? -1 : 1) * (44 + Math.random() * 34);
+          item.vx = (Math.random() - 0.5) * 34;
+        }
+        item.x -= (speed - (item.vx || 0)) * dt;
+        item.baseY += (item.vy || 0) * dt;
+        if (item.baseY < minY + 12) {
+          item.baseY = minY + 12;
+          item.vy = Math.abs(item.vy || 50);
+        } else if (item.baseY > maxY - 12) {
+          item.baseY = maxY - 12;
+          item.vy = -Math.abs(item.vy || 50);
+        }
+        item.y = item.baseY + Math.sin(item.phase) * 6;
+      }
 
       const dx = plane.x - item.x;
       const dy = plane.y - item.y;
       const dist = Math.hypot(dx, dy);
 
       if (magnetRange > 0 && dist < magnetRange && dist > 1) {
-        item.x += (dx / dist) * 260 * dt;
-        item.baseY += (dy / dist) * 260 * dt;
+        item.x += (dx / dist) * 285 * dt;
+        item.baseY += (dy / dist) * 285 * dt;
         item.y = item.baseY;
       }
 
-      const hitDist = item.radius + 24;
+      const hitDist = item.radius + 25;
       if (!item.collected && dist <= hitDist) {
         item.collected = true;
         collectedCount += 1;
         const spec = ITEM_TYPES[item.type];
-        const gained = addPoints(spec.points);
+        addPoints(spec.points);
         const coinsGained = awardCoins(spec.coins || 5);
 
         if (item.type === "coin") {
           addFloatingText(item.x, item.y - 14, `+${coinsGained} 🪙`, spec.textColor);
-          // Clean, bright golden starburst & luminous halo burst on coin pickup
           emitBurst(item.x, item.y, ["#fff6bd", "#ffffff", "#ffe26a", "#ffd147"], 20, 145);
         } else if (item.type === "combo") {
           multiplierTimer = 8.0;
-          addFloatingText(item.x, item.y - 14, `+${gained} · 2X!`, spec.textColor);
+          addFloatingText(item.x, item.y - 14, "2X ATIVO!", spec.textColor);
         } else if (item.type === "shield") {
           hasShield = true;
-          addFloatingText(item.x, item.y - 14, `+${gained} · ESCUDO!`, spec.textColor);
+          addFloatingText(item.x, item.y - 14, "ESCUDO ATIVO!", spec.textColor);
         } else if (item.type === "repair") {
           if (activeMode === "dogfight") {
-            playerHp = Math.min(maxPlayerHp, playerHp + 1);
+            playerHp = Math.min(maxPlayerHp, playerHp + 35);
           }
-          addFloatingText(item.x, item.y - 14, `+${gained} · +1 REPARO!`, spec.textColor);
+          addFloatingText(item.x, item.y - 14, "+35 BLINDAGEM!", spec.textColor);
         } else if (item.type === "spread" || item.type === "cannon" || item.type === "rapid") {
           if (activeWeapon === item.type) {
             weaponTimer = Math.min(12.0, weaponTimer + 5.0);
@@ -2370,8 +3063,10 @@
           }
           if (rockets < 4) rockets += 1;
           addFloatingText(item.x, item.y - 14, `${WEAPON_SYSTEMS[item.type].label}!`, spec.textColor);
+        } else if (item.type === "ace") {
+          addFloatingText(item.x, item.y - 14, `INSÍGNIA DE ÁS! +${coinsGained} 🪙`, spec.textColor);
         } else {
-          addFloatingText(item.x, item.y - 14, `+${gained} · +${coinsGained}🪙`, spec.textColor);
+          addFloatingText(item.x, item.y - 14, `ESTRELA! +${coinsGained} 🪙`, spec.textColor);
         }
 
         if (item.type !== "coin") {
@@ -2383,7 +3078,7 @@
         continue;
       }
 
-      if (item.x < -40) collectibles.splice(i, 1);
+      if (item.x < -55 || item.x > W + 90) collectibles.splice(i, 1);
     }
   }
 
@@ -2572,6 +3267,7 @@
           life: 0,
         });
       }
+      triggerMuzzleFlash("spread", 0.08);
       sfx.playGunshot();
     } else if (activeWeapon === "cannon") {
       for (const dy of [-7, 7]) {
@@ -2586,6 +3282,7 @@
           life: 0,
         });
       }
+      triggerMuzzleFlash("cannon", 0.1);
       sfx.playEnemyHit();
     } else if (activeWeapon === "rapid") {
       const jitter = (Math.random() - 0.5) * 0.08;
@@ -2599,6 +3296,7 @@
         isRocket: false,
         life: 0,
       });
+      triggerMuzzleFlash("rapid", 0.055);
       sfx.playGunshot();
     } else {
       playerBullets.push({
@@ -2611,6 +3309,7 @@
         isRocket: false,
         life: 0,
       });
+      triggerMuzzleFlash("standard", 0.075);
       sfx.playGunshot();
     }
   }
@@ -2618,18 +3317,41 @@
   function firePlayerRocket() {
     if (rocketCooldown > 0 || rockets <= 0 || state !== "playing" || activeMode !== "dogfight") return;
     rockets -= 1;
-    rocketCooldown = 0.45;
+    rocketCooldown = 0.48;
+    const dropX = plane.x - 2;
+    const dropY = plane.y + 15;
     playerBullets.push({
-      x: plane.x + 24,
-      y: plane.y + 6,
-      vx: 540,
-      vy: 0,
-      damage: 7,
+      x: dropX,
+      y: dropY,
+      vx: -125, // Starts slower than the aircraft (lags behind after detaching from under wing!)
+      vy: 96,   // Clean downward release separation from the underwing pylon
+      damage: 8,
       isRocket: true,
       life: 0,
+      igniteAt: 0.3,
+      ignited: false,
+      boostTime: 0,
+      ignitionFlash: 0,
+      igniteX: dropX,
+      igniteY: dropY,
+      visualAngle: 0.16,
+      trail: [{ x: dropX, y: dropY, age: 0, ignited: false }],
     });
-    emitExhaust(6, true);
-    sfx.playRocket();
+
+    // Subtle pneumatic release vapor puff right beneath the wing pylon
+    for (let k = 0; k < 4; k++) {
+      emitProjectileTrail(
+        dropX - 4 + (Math.random() - 0.5) * 8,
+        dropY - 3,
+        "#d8d8d8",
+        3.2 + Math.random() * 1.8,
+        0.24,
+        -95 - Math.random() * 35,
+        10 + Math.random() * 20,
+        -6
+      );
+    }
+    sfx.playThrottle();
     updateFlightHUD();
   }
 
@@ -2650,14 +3372,15 @@
       return;
     }
 
-    playerHp -= 1;
+    playerHp = Math.max(0, playerHp - PLAYER_HIT_DAMAGE);
     invulnTimer = 1.35;
     if (saveData.shake) {
       shakeTime = 0.26;
       shakeStrength = 8;
     }
     emitBurst(plane.x, plane.y, ["#ff6959", "#ffb347", "#4b4e4a"], 20, 175);
-    addFloatingText(plane.x, plane.y - 26, "-1 INTEGRIDADE!", "#ff8f84");
+    addFloatingText(plane.x, plane.y - 26, `-${PLAYER_HIT_DAMAGE} BLINDAGEM!`, "#ff8f84");
+    triggerHudAnim(dogfightVitals, "hud-hit-shake");
     sfx.playEnemyHit();
     updateFlightHUD();
 
@@ -2667,55 +3390,83 @@
   }
 
   function dropCombatItem(x, y, guaranteed = false, baseChance = 0.22) {
-    if (collectibles.length >= MAX_ACTIVE_COLLECTIBLES + (guaranteed ? 1 : 0)) return;
+    const profile = getStageLootProfile();
+    const cap = profile.maxActive + (guaranteed ? 1 : 0);
+    if (collectibles.length >= cap) return;
     if (!guaranteed) {
       if (combatDropCooldown > 0) return;
-      if (Math.random() > baseChance) return;
+      if (Math.random() > baseChance + profile.dropBonus) return;
     }
 
     const canPowerup = powerupDropCooldown <= 0 || guaranteed;
-    const roll = Math.random();
     let itemType = "coin";
 
     if (!canPowerup) {
-      itemType = roll < 0.72 ? "coin" : "medal";
-    } else if (roll < 0.44) {
-      itemType = "coin";
-    } else if (roll < 0.54) {
-      itemType = "spread";
-    } else if (roll < 0.64) {
-      itemType = "cannon";
-    } else if (roll < 0.73) {
-      itemType = "rapid";
-    } else if (roll < 0.83 && !hasShield) {
-      itemType = "shield";
-    } else if (roll < 0.92 && playerHp < maxPlayerHp) {
-      itemType = "repair";
-    } else if (roll < 0.97) {
-      itemType = "combo";
+      itemType = Math.random() < 0.68 ? "coin" : "medal";
     } else {
-      itemType = "ace";
+      const w = { ...profile.combatWeights };
+      const hpRatio = playerHp / maxPlayerHp;
+      const bossActive = enemies.some((e) => e.kind === "bomber");
+
+      // Smart survival & combat balancing
+      if (hasShield) w.shield = 0;
+      if (playerHp >= maxPlayerHp) w.repair = 0;
+      else if (hpRatio <= 0.45) {
+        w.repair = Math.round(w.repair * 2.4);
+        if (!hasShield) w.shield = Math.round(w.shield * 1.5);
+      } else if (hpRatio <= 0.72) {
+        w.repair = Math.round(w.repair * 1.35);
+      }
+
+      if (multiplierTimer > 3.0) w.combo = Math.round(w.combo * 0.2);
+
+      // Avoid redundant weapon drop if player already carries same weapon with ample time left
+      if (activeWeapon !== "standard" && weaponTimer > 4.5 && w[activeWeapon]) {
+        w[activeWeapon] = Math.round(w[activeWeapon] * 0.15);
+      }
+
+      // If low on rockets or fighting a stage Boss, prioritize tactical weapons & survival over plain coins
+      if (rockets === 0) {
+        w.spread = Math.round(w.spread * 1.25);
+        w.cannon = Math.round(w.cannon * 1.25);
+        w.rapid = Math.round(w.rapid * 1.25);
+      }
+      if (bossActive) {
+        w.coin = Math.round(w.coin * 0.55);
+        w.cannon = Math.round(w.cannon * 1.35);
+        w.spread = Math.round(w.spread * 1.2);
+        w.rapid = Math.round(w.rapid * 1.2);
+      }
+
+      itemType = pickWeightedLoot(w, lastCollectibleType);
     }
 
-    // Avoid redundant weapon drop if already carrying same weapon with ample time left
-    if (itemType === activeWeapon && weaponTimer > 4.5) {
-      itemType = "coin";
-    }
-
-    combatDropCooldown = guaranteed ? 2.0 : 3.6;
+    lastCollectibleType = itemType;
+    combatDropCooldown = guaranteed ? 1.8 : 3.2;
     if (itemType !== "coin" && itemType !== "medal") {
-      powerupDropCooldown = guaranteed ? 6.5 : 10.0;
+      powerupDropCooldown = guaranteed ? profile.powerupCooldown * 0.65 : profile.powerupCooldown;
     }
 
-    const safeX = Math.max(80, Math.min(W - 80, x));
-    const safeY = Math.max(76, Math.min(PLAY_H - 70, y));
+    const safeX = Math.max(96, Math.min(W - 96, x));
+    const safeY = Math.max(82, Math.min(PLAY_H - 80, y));
+    // Launch into a gentle varied diagonal flight path across the map so the pilot actively chases it
+    const launchAng = Math.random() * Math.PI * 2;
+    const cruiseSpeed = 68 + Math.random() * 34;
 
     collectibles.push({
       x: safeX,
       baseY: safeY,
       y: safeY,
+      vx: Math.cos(launchAng) * cruiseSpeed,
+      vy: Math.sin(launchAng) * cruiseSpeed,
+      targetVx: Math.cos(launchAng) * cruiseSpeed,
+      targetVy: Math.sin(launchAng) * cruiseSpeed,
+      cruiseSpeed,
+      steerTimer: 1.1 + Math.random() * 1.1,
+      life: 0,
+      maxLife: 13.5,
       type: itemType,
-      radius: 15,
+      radius: 16,
       phase: Math.random() * Math.PI * 2,
       collected: false,
     });
@@ -2723,7 +3474,7 @@
 
   function destroyEnemy(idx) {
     const en = enemies[idx];
-    const gained = addPoints(en.points);
+    addPoints(en.points);
     const coinsGained = awardCoins(en.coins || 8);
     runKills += 1;
     if (en.kind === "bomber") {
@@ -2736,7 +3487,7 @@
     }
 
     spawnEnemyWreckage(en.x, en.y, en.kind, en.spec || en.bossSpec || null);
-    addFloatingText(en.x, en.y - 18, `+${gained} · +${coinsGained}🪙`, "#ffe78f");
+    addFloatingText(en.x, en.y - 18, `+${coinsGained} 🪙`, "#ffe78f");
     if (en.kind === "bomber") {
       sfx.playExplosion();
       if (saveData.shake) {
@@ -2770,14 +3521,14 @@
         }
 
         rockets = Math.min(6, rockets + 1);
-        playerHp = Math.min(maxPlayerHp, playerHp + 1);
+        playerHp = Math.min(maxPlayerHp, playerHp + 40);
         const stageBonus = 250 * nextStage.id;
         const stageCoins = awardCoins(25 * nextStage.id);
         score += stageBonus;
 
         phaseBannerKicker.textContent = "CHEFE DERROTADO · NOVA FASE";
         phaseBannerTitle.textContent = `FASE ${nextStage.id} · ${nextStage.name.toUpperCase()}`;
-        phaseBannerBonus.textContent = `+${stageBonus} PTS · +${stageCoins} MOEDAS · +1 HP`;
+        phaseBannerBonus.textContent = `+${stageBonus} PTS · +${stageCoins} MOEDAS · +40 BLINDAGEM`;
         phaseBanner.classList.remove("hidden");
         phaseBannerTimer = 2.8;
         sfx.playStageUp();
@@ -2802,11 +3553,14 @@
       updateFlightHUD();
     }
 
-    // Periodic sky supply crate (controlled spacing, max 2 items active)
+    // Periodic stage-balanced sky supply drop (faster during intense later stages & Boss battles)
     supplySpawnTimer -= dt;
     if (supplySpawnTimer <= 0) {
-      supplySpawnTimer = 14.5 + Math.random() * 4.5;
-      if (collectibles.length < MAX_ACTIVE_COLLECTIBLES) {
+      const lp = getStageLootProfile();
+      const bossActive = enemies.some((e) => e.kind === "bomber");
+      const [minT, maxT] = lp.supplyInterval;
+      supplySpawnTimer = (minT + Math.random() * (maxT - minT)) * (bossActive ? 0.82 : 1.0);
+      if (collectibles.length < lp.maxActive) {
         dropCombatItem(W - 40, 90 + Math.random() * (PLAY_H - 180), true);
       }
     }
@@ -2860,7 +3614,7 @@
     enemySpawnTimer -= dt;
     if (!activeBoss && enemySpawnTimer <= 0) {
       const nearPhaseEnd = !Number.isFinite(waveTarget)
-        ? runKills > 0 && runKills % 24 === 0
+        ? runKills > 0 && runKills % 48 === 0
         : waveKills >= waveTarget - 1;
 
       if (nearPhaseEnd && !bossSpawnedInWave) {
@@ -2871,13 +3625,14 @@
       } else {
         const progress = Number.isFinite(waveTarget)
           ? waveKills / Math.max(1, waveTarget)
-          : Math.min(1, (runKills % 24) / 24);
-        const maxEnemies = progress < 0.35 ? 2 : progress < 0.7 ? 3 : stageId >= 5 ? 5 : 4;
-        const spawnGap = progress < 0.35 ? 2.35 : progress < 0.7 ? 1.8 : 1.4;
+          : Math.min(1, (runKills % 48) / 48);
+        // +50% simultaneous enemy aircraft & +50% spawn cadence
+        const maxEnemies = progress < 0.35 ? 3 : progress < 0.7 ? 5 : stageId >= 5 ? 8 : 6;
+        const spawnGap = progress < 0.35 ? 1.55 : progress < 0.7 ? 1.2 : 0.95;
         if (enemies.length < maxEnemies) {
           spawnEnemy();
         }
-        enemySpawnTimer = Math.max(1.05, spawnGap - (stageId - 1) * 0.08);
+        enemySpawnTimer = Math.max(0.7, spawnGap - (stageId - 1) * 0.055);
       }
     }
 
@@ -2885,20 +3640,120 @@
     for (let i = playerBullets.length - 1; i >= 0; i--) {
       const b = playerBullets[i];
       b.life += dt;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
 
-      if (b.isRocket && Math.random() < dt * 45 && particles.length < MAX_PARTICLES) {
-        particles.push({
-          x: b.x - 10,
-          y: b.y,
-          vx: -90,
-          vy: (Math.random() - 0.5) * 30,
-          size: 4,
-          life: 0,
-          maxLife: 0.25,
-          color: "#cfcfcf",
-        });
+      if (b.isRocket) {
+        if (!b.ignited) {
+          // Stage 1: Underwing release drop & drag lag behind the aircraft
+          b.vy *= Math.max(0, 1 - dt * 5.2);
+          b.vx += (-45 - b.vx) * Math.min(1, dt * 3.8);
+          b.visualAngle = Math.max(0.01, b.visualAngle * Math.max(0, 1 - dt * 4.5));
+
+          // Small pilot igniter spark before booster lights
+          if (Math.random() < dt * 24) {
+            emitProjectileTrail(
+              b.x - 14,
+              b.y,
+              Math.random() < 0.5 ? "#ffe28a" : "#d8d8d8",
+              2.2 + Math.random() * 1.2,
+              0.14,
+              -110,
+              (Math.random() - 0.5) * 26
+            );
+          }
+
+          if (b.life >= (b.igniteAt || 0.3)) {
+            // Stage 2: BOOSTER IGNITION BOOM!
+            b.ignited = true;
+            b.ignitionFlash = 0.24;
+            b.igniteX = b.x - 16;
+            b.igniteY = b.y;
+            b.vx = Math.max(b.vx, 95);
+            emitBurst(b.x - 15, b.y, ["#fff6d4", "#ff9e38", "#ff5226", "#d8d8d8"], 12, 130);
+            if (saveData.shake && shakeTime < 0.08) {
+              shakeTime = 0.09;
+              shakeStrength = Math.max(shakeStrength, 2.5);
+            }
+            sfx.playRocket();
+          }
+        } else {
+          // Stage 2: Explosive supersonic missile thrust acceleration!
+          b.boostTime = (b.boostTime || 0) + dt;
+          if (b.ignitionFlash > 0) b.ignitionFlash = Math.max(0, b.ignitionFlash - dt);
+          const accel = 2550 + b.boostTime * 2400;
+          b.vx = Math.min(1320, b.vx + accel * dt);
+          b.vy *= Math.max(0, 1 - dt * 11);
+          b.visualAngle = Math.atan2(b.vy, Math.max(240, b.vx));
+
+          // Dense fuel-burn smoke & glowing embers lighting up the scene
+          if (Math.random() < dt * 68) {
+            emitProjectileTrail(
+              b.x - 18,
+              b.y + (Math.random() - 0.5) * 3.5,
+              Math.random() < 0.72 ? "#d8d8d8" : "#b8bcc2",
+              4.8 + Math.random() * 2.8,
+              0.42,
+              -120,
+              (Math.random() - 0.5) * 30,
+              -10
+            );
+          }
+          if (Math.random() < dt * 44) {
+            emitProjectileTrail(
+              b.x - 16,
+              b.y + (Math.random() - 0.5) * 2.5,
+              Math.random() < 0.5 ? "#ffba42" : "#ff5a26",
+              2.8 + Math.random() * 1.8,
+              0.18,
+              -165,
+              (Math.random() - 0.5) * 44
+            );
+          }
+        }
+
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        // Update curved 2D smoke-and-fire propulsion ribbon behind the missile
+        if (!b.trail) b.trail = [];
+        for (let t = b.trail.length - 1; t >= 0; t--) {
+          const pt = b.trail[t];
+          pt.age += dt;
+          pt.x -= (pt.ignited ? 135 : 85) * dt;
+          pt.y += (Math.sin(elapsed * 9 + t * 0.7) * 8 - 4) * dt;
+          if (pt.age > 0.52) b.trail.splice(t, 1);
+        }
+        const lastPt = b.trail[b.trail.length - 1];
+        if (!lastPt || Math.hypot(b.x - 15 - lastPt.x, b.y - lastPt.y) >= 6) {
+          b.trail.push({ x: b.x - 15, y: b.y, age: 0, ignited: b.ignited });
+          if (b.trail.length > 34) b.trail.shift();
+        }
+      } else {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+      }
+
+      if (!b.isRocket && b.style === "cannon" && Math.random() < dt * 28) {
+        emitProjectileTrail(
+          b.x - 11,
+          b.y + (Math.random() - 0.5) * 3,
+          Math.random() < 0.5 ? "#79a8ff" : "#dff0ff",
+          3.0 + Math.random() * 1.6,
+          0.14,
+          -75,
+          (Math.random() - 0.5) * 26
+        );
+      } else if (b.style === "spread" && Math.random() < dt * 22) {
+        emitProjectileTrail(
+          b.x - 8,
+          b.y,
+          Math.random() < 0.55 ? "#ff8438" : "#ffe082",
+          2.4 + Math.random() * 1.3,
+          0.12,
+          -b.vx * 0.08,
+          -b.vy * 0.08 + (Math.random() - 0.5) * 30
+        );
+      } else if (b.style === "rapid" && Math.random() < dt * 16) {
+        emitProjectileTrail(b.x - 10, b.y, "#5ce6d0", 2.0, 0.09, -65, (Math.random() - 0.5) * 18);
       }
 
       let hit = false;
@@ -2917,15 +3772,15 @@
               wp.hitFlash = 0.14;
               hit = true;
               hitWeakPoint = true;
-              emitBurst(wx, wy, ["#ffe28a", "#ff8c42", "#ffffff"], b.isRocket ? 18 : 7, 130);
+              emitWeaponImpact(wx, wy, b);
 
               if (wp.hp <= 0) {
                 wp.destroyed = true;
-                const wpPts = addPoints(150);
+                addPoints(150);
                 const wpCoins = awardCoins(12);
                 emitBurst(wx, wy, ["#ff5a36", "#ffae42", "#ffe28a", "#262825"], 28, 210);
                 spawnWeakPointDebris(wx, wy);
-                addFloatingText(wx, wy - 18, `${wp.label} DESTRUÍDO! +${wpPts} · +${wpCoins}🪙`, "#ffd86b");
+                addFloatingText(wx, wy - 18, `${wp.label} DESTRUÍDO! +${wpCoins} 🪙`, "#ffd86b");
                 dropCombatItem(wx, wy, false, 0.45);
                 sfx.playExplosion();
 
@@ -2953,7 +3808,7 @@
             if (en.coreExposed) {
               en.hp -= b.damage;
               en.hitFlash = 0.12;
-              emitBurst(b.x, b.y, ["#ff7b3d", "#ffe28a", "#ffffff"], b.isRocket ? 20 : 6, 150);
+              emitWeaponImpact(b.x, b.y, b);
               if (en.hp <= 0) {
                 destroyEnemy(j);
               } else {
@@ -2961,7 +3816,7 @@
               }
             } else {
               // Armored deflection until weak points are cleared
-              emitBurst(b.x, b.y, ["#7bc4db", "#ffffff"], 5, 90);
+              emitWeaponImpact(b.x, b.y, b, true);
               if (en.armorMsgCooldown <= 0) {
                 en.armorMsgCooldown = 1.25;
                 addFloatingText(b.x - 20, b.y - 18, "BLINDADO! ATIRE NOS ALVOS!", "#8fe0ff");
@@ -2979,11 +3834,7 @@
           en.hp -= b.damage;
           en.hitFlash = 0.12;
           hit = true;
-          if (b.isRocket) {
-            emitBurst(b.x, b.y, ["#ff7b3d", "#ffe28a", "#ffffff"], 18, 170);
-          } else {
-            emitBurst(b.x, b.y, ["#ffe28a", "#ffae42"], 5, 80);
-          }
+          emitWeaponImpact(b.x, b.y, b);
           if (en.hp <= 0) {
             destroyEnemy(j);
           } else {
@@ -3018,19 +3869,107 @@
             en.stationed = true;
           }
         }
+        // Engine exhaust contrails & burning smoke plumes from destroyed weak-point pods
+        if (Math.random() < dt * 22) {
+          const bStageId = getCurrentStage().id;
+          const engOffY = Math.random() < 0.5 ? -44 : 44;
+          const contrailCol =
+            bStageId === 5
+              ? Math.random() < 0.72
+                ? "#4b4e4a"
+                : "#ff6e2e"
+              : bStageId === 4
+                ? "#dce8f0"
+                : "#d8d8d8";
+          emitProjectileTrail(
+            en.x - 10,
+            en.y + engOffY + (Math.random() - 0.5) * 8,
+            contrailCol,
+            4.6 + Math.random() * 2.8,
+            0.46,
+            95 + Math.random() * 35,
+            (Math.random() - 0.5) * 14,
+            -5
+          );
+        }
+        for (const wp of en.weakPoints) {
+          if (wp.destroyed && Math.random() < dt * 20) {
+            emitProjectileTrail(
+              en.x + wp.offsetX + (Math.random() - 0.5) * 8,
+              en.y + wp.offsetY + (Math.random() - 0.5) * 8,
+              Math.random() < 0.65 ? "#2d3033" : "#ff6e2e",
+              5.5 + Math.random() * 3.5,
+              0.42,
+              85 + Math.random() * 35,
+              -12 + (Math.random() - 0.5) * 24,
+              -14
+            );
+          }
+        }
       } else if (en.kind === "heavy_gunship") {
         if (en.x > W * 0.72) en.x += en.vx * dt;
         else en.x += en.vx * 0.25 * dt;
         en.y = en.baseY + Math.sin(en.phase * 0.8) * 45;
+        // Twin wing-engine exhaust smoke wisps for Bf 110 Heavy Gunship
+        if (Math.random() < dt * 24) {
+          const engSide = Math.random() < 0.5 ? -16 : 16;
+          emitProjectileTrail(
+            en.x - 6,
+            en.y + engSide + (Math.random() - 0.5) * 3,
+            Math.random() < 0.65 ? "#a8a69e" : "#8b8a84",
+            3.6 + Math.random() * 2.2,
+            0.38,
+            82 + Math.random() * 28,
+            (Math.random() - 0.5) * 16,
+            -5
+          );
+        }
       } else if (en.kind === "stuka") {
         en.x += en.vx * dt;
         en.y += Math.sin(en.phase * 1.2) * 55 * dt + en.vy * dt;
+        if (Math.random() < dt * 22) {
+          emitProjectileTrail(
+            en.x - 10,
+            en.y + 2 + (Math.random() - 0.5) * 2.5,
+            Math.random() < 0.68 ? "#b8b4aa" : "#9c9992",
+            3.8 + Math.random() * 2.2,
+            0.38,
+            84 + Math.random() * 26,
+            (Math.random() - 0.5) * 18,
+            -5
+          );
+        }
       } else if (en.kind === "scout") {
         en.x += en.vx * dt;
         en.y = en.baseY + Math.sin(en.phase) * 38;
+        // Authentic warm-grey exhaust smoke plume trailing from the Zero X-133 cowling
+        if (Math.random() < dt * 24) {
+          emitProjectileTrail(
+            en.x - 10,
+            en.y + 4 + (Math.random() - 0.5) * 2.5,
+            Math.random() < 0.68 ? "#b8b4aa" : "#9c9992",
+            4.2 + Math.random() * 2.8,
+            0.42,
+            78 + Math.random() * 26,
+            (Math.random() - 0.5) * 18,
+            -6
+          );
+        }
       } else {
         en.x += en.vx * dt;
         en.y += en.vy * dt;
+        if (en.kind === "interceptor" && Math.random() < dt * 20) {
+          emitProjectileTrail(
+            en.x - 10,
+            en.y + 1 + (Math.random() - 0.5) * 2,
+            Math.random() < 0.7 ? "#c6c4be" : "#9c9992",
+            3.4 + Math.random() * 2.0,
+            0.34,
+            92 + Math.random() * 24,
+            (Math.random() - 0.5) * 16,
+            -4
+          );
+        }
       }
       en.y = Math.max(44, Math.min(PLAY_H - 44, en.y));
 
@@ -3155,6 +4094,26 @@
       eb.x += eb.vx * dt;
       eb.y += eb.vy * dt;
 
+      // Distinct in-flight enemy projectile trails
+      if (eb.kind === "missile") {
+        if (Math.random() < dt * 45) {
+          emitProjectileTrail(
+            eb.x + 12,
+            eb.y + (Math.random() - 0.5) * 3,
+            Math.random() < 0.65 ? "#3d403d" : "#ff622e",
+            4.2 + Math.random() * 2.2,
+            0.3,
+            75,
+            (Math.random() - 0.5) * 24,
+            -10
+          );
+        }
+      } else if (eb.kind === "bomb" && Math.random() < dt * 20) {
+        emitProjectileTrail(eb.x + 6, eb.y - 4, "#4b4e4a", 3.0 + Math.random() * 1.4, 0.24, 30, -18, 0);
+      } else if (eb.kind === "cannon" && Math.random() < dt * 16) {
+        emitProjectileTrail(eb.x + 4, eb.y, "#ff9d42", 2.4, 0.12, 40, (Math.random() - 0.5) * 20);
+      }
+
       const hitPad = eb.kind === "bomb" || eb.kind === "missile" ? 6 : 0;
       if (
         Math.abs(eb.x - plane.x) < plane.radiusX - 2 + hitPad &&
@@ -3173,9 +4132,97 @@
     updateCollectibles(dt, 140);
   }
 
+  const engineAudioParams = {
+    active: false,
+    idle: false,
+    rpm: 0.2,
+    throttle: 0.16,
+    altitude: 0,
+    speedNorm: 0,
+    diveFactor: 0,
+    sputter: 1,
+  };
+
+  function updateEngineAudio() {
+    if (
+      saveData.muted ||
+      document.hidden ||
+      state === "menu" ||
+      state === "paused" ||
+      state === "gameover" ||
+      planeDestroyed
+    ) {
+      engineAudioParams.active = false;
+      sfx.updateEngine(engineAudioParams);
+      return;
+    }
+
+    const altitude = Math.max(0, Math.min(1, 1 - plane.y / PLAY_H));
+    engineAudioParams.active = true;
+    engineAudioParams.idle = false;
+    engineAudioParams.altitude = altitude;
+    engineAudioParams.sputter = 1.0;
+
+    if (state === "ready") {
+      // Warm Spitfire Merlin V12 tarmac idle waiting on runway
+      engineAudioParams.idle = true;
+      engineAudioParams.rpm = 0.19 + Math.sin(elapsed * 3.2) * 0.014;
+      engineAudioParams.throttle = 0.14 + Math.sin(elapsed * 2.1) * 0.012;
+      engineAudioParams.speedNorm = 0.03;
+      engineAudioParams.diveFactor = 0;
+    } else if (state === "takeoff") {
+      // Dramatic runway spool-up -> full-throttle liftoff climb -> smooth cruise settle
+      const t = takeoff.timer;
+      const rollEnd = 1.05;
+      const climbEnd = 2.0;
+      const cruiseSpeed = Math.max(180, getCurrentSpeed());
+      const spdNorm = Math.max(0, Math.min(1.05, takeoff.speed / cruiseSpeed));
+
+      if (t < rollEnd) {
+        const p = Math.min(1, t / rollEnd);
+        engineAudioParams.rpm = 0.22 + Math.pow(p, 0.85) * 0.74;
+        engineAudioParams.throttle = 0.28 + Math.pow(p, 0.65) * 0.72;
+      } else if (t < climbEnd) {
+        const p = Math.min(1, (t - rollEnd) / (climbEnd - rollEnd));
+        engineAudioParams.rpm = 0.96 + Math.sin(p * Math.PI) * 0.10;
+        engineAudioParams.throttle = 1.0;
+      } else {
+        const p = Math.min(1, (t - climbEnd) / Math.max(0.01, takeoff.duration - climbEnd));
+        engineAudioParams.rpm = 0.96 - p * 0.28;
+        engineAudioParams.throttle = 0.95 - p * 0.32;
+      }
+      engineAudioParams.speedNorm = spdNorm;
+      engineAudioParams.diveFactor = 0;
+    } else if (state === "dying") {
+      // Sputtering, stalling engine whining down while falling in flames
+      const fallProgress = Math.max(0, Math.min(1, plane.y / PLAY_H));
+      const cough = Math.sin(elapsed * 27) + Math.sin(elapsed * 43) * 0.5 > -0.15 ? 0.85 : 0.18;
+      engineAudioParams.rpm = Math.max(0.14, 0.58 - fallProgress * 0.38);
+      engineAudioParams.throttle = 0.25;
+      engineAudioParams.speedNorm = 0.65;
+      engineAudioParams.diveFactor = Math.min(1, Math.max(0, plane.vy / 420));
+      engineAudioParams.sputter = cough;
+    } else {
+      // Active Flight: varies continuously with stage cruise speed, altitude, climb torque & dive overspeed
+      const spdNorm = Math.max(0.32, Math.min(1.0, (getCurrentSpeed() - 140) / 225));
+      const climbLoad = Math.max(0, Math.min(0.42, -plane.vy / 340));
+      const diveFactor = Math.max(0, Math.min(0.85, plane.vy / 420));
+      const subtleWave = Math.sin(elapsed * 2.4) * 0.012;
+
+      engineAudioParams.rpm = 0.58 + spdNorm * 0.24 + climbLoad * 0.26 + altitude * 0.08 + subtleWave;
+      engineAudioParams.throttle = 0.52 + spdNorm * 0.20 + climbLoad * 0.34 - diveFactor * 0.14;
+      engineAudioParams.speedNorm = spdNorm + diveFactor * 0.18;
+      engineAudioParams.diveFactor = diveFactor;
+    }
+
+    sfx.updateEngine(engineAudioParams);
+  }
+
   function update(dt) {
     elapsed += dt;
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+    if (muzzleFlash.timer > 0) muzzleFlash.timer = Math.max(0, muzzleFlash.timer - dt);
+    updateEngineAudio();
 
     if (state === "menu") {
       // Animate dust motes and idle propeller on the 3D hangar tarmac
@@ -3200,16 +4247,21 @@
 
     const st = getCurrentStage();
     const scrollSpeed =
-      state === "gameover" || planeDestroyed
+      state === "gameover" || planeDestroyed || state === "ready"
         ? 0
-        : state === "dying"
-          ? 140
-          : state === "playing"
-            ? getCurrentSpeed()
-            : 105;
+        : state === "takeoff"
+          ? takeoff.speed
+          : state === "dying"
+            ? 140
+            : state === "playing"
+              ? getCurrentSpeed()
+              : 105;
 
     groundOffset = (groundOffset + scrollSpeed * dt) % 48;
     skylineOffset = (skylineOffset + scrollSpeed * 0.22 * dt) % W;
+    if ((state === "takeoff" || state === "playing") && takeoff.airfieldX > -1450) {
+      takeoff.airfieldX -= scrollSpeed * dt;
+    }
 
     for (const cloud of clouds) {
       cloud.x -= (cloud.speed + scrollSpeed * 0.12) * dt;
@@ -3268,9 +4320,111 @@
     }
 
     if (state === "ready") {
-      plane.y = PLAY_H * 0.46 + Math.sin(elapsed * 3.1) * 10;
-      plane.rotation = Math.sin(elapsed * 3.1) * 0.06;
-      plane.propPhase += dt * 42;
+      // Idling on the airfield tarmac waiting for launch clearance
+      plane.x = 128;
+      plane.y = PLAY_H - 22 + Math.sin(elapsed * 28) * 0.45;
+      plane.rotation = -0.09 + Math.sin(elapsed * 22) * 0.006;
+      plane.propPhase += dt * 26;
+      if (Math.random() < dt * 7) {
+        emitProjectileTrail(
+          plane.x - 16,
+          plane.y + 4,
+          "#9aa197",
+          3.2 + Math.random() * 1.8,
+          0.42,
+          -45 - Math.random() * 20,
+          -14 - Math.random() * 12,
+          -6
+        );
+      }
+      return;
+    }
+
+    if (state === "takeoff") {
+      takeoff.timer += dt;
+      const t = takeoff.timer;
+      const rollEnd = 1.05;
+      const climbEnd = 2.0;
+      const totalDur = takeoff.duration;
+      const cruiseSpeed = getCurrentSpeed();
+      const targetX = activeMode === "dogfight" ? 180 : 240;
+      const startY = PLAY_H - 22;
+      const targetY = PLAY_H * 0.46;
+
+      if (t < rollEnd) {
+        // Phase A: Full-throttle acceleration along runway tarmac, tail lifting horizontal
+        const p = Math.min(1, t / rollEnd);
+        const ease = p * p;
+        takeoff.speed = 26 + ease * (cruiseSpeed * 0.92);
+        plane.x = 128 + ease * (targetX - 128) * 0.58;
+        plane.y = startY + Math.sin(elapsed * 42) * (0.75 * (1 - p * 0.5));
+        plane.vy = 0;
+        plane.rotation = -0.09 * (1 - Math.min(1, p * 1.35));
+        takeoff.gearDeploy = 1;
+        plane.propPhase += dt * (28 + p * 38);
+
+        // Runway dust & exhaust trail kicking up behind tires during acceleration
+        if (Math.random() < dt * (22 + p * 30)) {
+          emitProjectileTrail(
+            plane.x - 14,
+            PLAY_H - 3,
+            Math.random() < 0.65 ? "#9aa197" : "#b8b4aa",
+            3.8 + Math.random() * 3.0,
+            0.38,
+            -90 - takeoff.speed * 0.55,
+            -18 - Math.random() * 26,
+            -8
+          );
+        }
+        if (Math.random() < dt * 18) {
+          emitProjectileTrail(
+            plane.x - 20,
+            plane.y + 3,
+            Math.random() < 0.35 ? "#ffb347" : "#9aa197",
+            3.2 + Math.random() * 2.0,
+            0.24,
+            -130,
+            (Math.random() - 0.5) * 20,
+            -5
+          );
+        }
+      } else if (t < climbEnd) {
+        // Phase B: Smooth nose-up rotation, liftoff, climb & landing gear retraction
+        if (!takeoff.liftedOff) {
+          takeoff.liftedOff = true;
+          emitExhaust(10, true);
+          sfx.playThrottle();
+        }
+        const p = Math.min(1, (t - rollEnd) / (climbEnd - rollEnd));
+        const smooth = p * p * (3 - 2 * p);
+        takeoff.speed = cruiseSpeed * (0.92 + 0.08 * p);
+        const prevY = plane.y;
+        plane.x = 128 + (targetX - 128) * (0.58 + 0.34 * smooth);
+        plane.y = startY + (targetY - startY) * smooth;
+        plane.vy = (plane.y - prevY) / Math.max(0.001, dt);
+        plane.rotation = -0.31 * Math.sin(p * Math.PI);
+        takeoff.gearDeploy = Math.max(0, 1 - p * 1.65);
+        plane.propPhase += dt * 64;
+
+        if (Math.random() < dt * 24) {
+          emitExhaust(1, false);
+        }
+      } else {
+        // Phase C: Level-off at combat altitude before handing control to player
+        const p = Math.min(1, (t - climbEnd) / Math.max(0.01, totalDur - climbEnd));
+        const smooth = 1 - Math.pow(1 - p, 3);
+        takeoff.speed = cruiseSpeed;
+        plane.x = plane.x + (targetX - plane.x) * Math.min(1, dt * 8);
+        plane.y = plane.y + (targetY - plane.y) * Math.min(1, dt * 8);
+        plane.vy *= Math.max(0, 1 - dt * 10);
+        plane.rotation = plane.rotation * (1 - smooth * 0.35);
+        takeoff.gearDeploy = 0;
+        plane.propPhase += dt * 58;
+      }
+
+      if (takeoff.timer >= totalDur) {
+        completeTakeoff();
+      }
       return;
     }
 
@@ -3375,15 +4529,27 @@
         if (obs.enemy.hitFlash > 0) {
           obs.enemy.hitFlash = Math.max(0, obs.enemy.hitFlash - dt);
         }
+        if (obs.x > -40 && obs.x < W + 40 && Math.random() < dt * 16) {
+          emitProjectileTrail(
+            obs.x + OBSTACLE_WIDTH * 0.5 - 8,
+            obs.enemy.y + 3,
+            "#b8b4aa",
+            3.6 + Math.random() * 2.2,
+            0.36,
+            70,
+            (Math.random() - 0.5) * 14,
+            -5
+          );
+        }
       }
 
       if (!obs.passed && obs.x + OBSTACLE_WIDTH < plane.x) {
         obs.passed = true;
         totalSectors += 1;
         stageSectors += 1;
-        const gained = addPoints(50);
+        addPoints(50);
         const coinBonus = awardCoins(5);
-        addFloatingText(plane.x + 14, plane.y - 22, `+${gained} · +${coinBonus}🪙`, "#f5e9c8");
+        addFloatingText(plane.x + 14, plane.y - 22, `+${coinBonus} 🪙`, "#f5e9c8");
         sfx.playSector();
         advanceStageIfNeeded();
         updateFlightHUD();
@@ -4250,52 +5416,13 @@
         ctx.restore();
       }
 
-      // Enemy hovering between pillars
+      // Enemy hovering between pillars (Mitsubishi A6M Zero X-133)
       if (obs.enemy && obs.enemy.alive) {
         const en = obs.enemy;
         const ex = obs.x + OBSTACLE_WIDTH * 0.5;
         const ey = en.y;
 
-        ctx.save();
-        ctx.translate(ex, ey);
-        const bodyColor = en.hitFlash > 0 ? "#ffffff" : "#4b5156";
-        ctx.fillStyle = bodyColor;
-        ctx.strokeStyle = "#141618";
-        ctx.lineWidth = 1.6;
-
-        // Compact enemy patrol aircraft facing left
-        ctx.beginPath();
-        ctx.moveTo(20, 1);
-        ctx.quadraticCurveTo(12, -7, -4, -7);
-        ctx.lineTo(-18, -4);
-        ctx.quadraticCurveTo(-23, 0, -18, 5);
-        ctx.lineTo(-2, 7);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.moveTo(16, -2);
-        ctx.lineTo(22, -12);
-        ctx.lineTo(12, -12);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#b6342c";
-        ctx.beginPath();
-        ctx.arc(-19, 0.5, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        const blade = 13 * Math.sin(elapsed * 42 + en.phase);
-        ctx.strokeStyle = "#181a1c";
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-23, -blade);
-        ctx.lineTo(-23, blade);
-        ctx.stroke();
-        ctx.restore();
+        drawZeroEnemy2D(ex, ey, en.phase, en.hitFlash > 0, 0.86);
 
         // Enemy HP bar
         const pct = Math.max(0, en.hp / en.maxHp);
@@ -4447,85 +5574,678 @@
   }
 
   function drawCollectibles() {
+    const drawSparkle2D = (sx, sy, sz, col) => {
+      ctx.save();
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - sz);
+      ctx.quadraticCurveTo(sx + sz * 0.22, sy - sz * 0.22, sx + sz, sy);
+      ctx.quadraticCurveTo(sx + sz * 0.22, sy + sz * 0.22, sx, sy + sz);
+      ctx.quadraticCurveTo(sx - sz * 0.22, sy + sz * 0.22, sx - sz, sy);
+      ctx.quadraticCurveTo(sx - sz * 0.22, sy - sz * 0.22, sx, sy - sz);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const drawStar2D = (cx, cy, outerR, innerR) => {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI * 0.5 + (i * Math.PI) / 5;
+        const r = i % 2 === 0 ? outerR : innerR;
+        const px = cx + Math.cos(a) * r;
+        const py = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
+
     for (const item of collectibles) {
       const spec = ITEM_TYPES[item.type];
-      const pulse = 1 + Math.sin(item.phase * 1.4) * 0.1;
+      const pulse = 1 + Math.sin(item.phase * 1.4) * 0.08;
 
       ctx.save();
       ctx.translate(item.x, item.y);
 
       if (item.type === "coin") {
-        // Winged Military Merit 1944 Medallion Coin (2D fallback)
-        const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 24 * pulse);
-        aura.addColorStop(0, "rgba(255, 244, 178, 0.72)");
-        aura.addColorStop(1, "rgba(255, 210, 80, 0)");
+        // Pure Sculpted Gold Merit 1944 Winged-Star Medallion (2D fallback matching 2.5D reference)
+        const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 26 * pulse);
+        aura.addColorStop(0, "rgba(255, 244, 178, 0.78)");
+        aura.addColorStop(0.55, "rgba(255, 206, 72, 0.28)");
+        aura.addColorStop(1, "rgba(255, 200, 60, 0)");
         ctx.fillStyle = aura;
         ctx.beginPath();
-        ctx.arc(0, 0, 24 * pulse, 0, Math.PI * 2);
+        ctx.arc(0, 0, 26 * pulse, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "#9c7838";
-        ctx.strokeStyle = "#f2d388";
-        ctx.lineWidth = 2.4;
+        const cg = ctx.createRadialGradient(-4, -5, 2, 0, 0, 15.5);
+        cg.addColorStop(0, "#fff5bd");
+        cg.addColorStop(0.45, "#f5cc5d");
+        cg.addColorStop(1, "#946317");
+        ctx.fillStyle = cg;
+        ctx.strokeStyle = "#543308";
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Spread wings
-        ctx.fillStyle = "#e3c176";
-        ctx.fillRect(-11, -3, 22, 5);
-        // Central blue-white-red roundel + star
-        ctx.fillStyle = "#204070";
+        ctx.strokeStyle = "#ffec9e";
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#efe8d4";
+        ctx.arc(0, 0, 12.6, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Sculpted golden spread wings
+        ctx.fillStyle = "#ffe184";
+        ctx.strokeStyle = "#543308";
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+        ctx.moveTo(-12.5, -2.5);
+        ctx.lineTo(12.5, -2.5);
+        ctx.lineTo(10, 3);
+        ctx.lineTo(-10, 3);
+        ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = "#b43229";
-        ctx.beginPath();
-        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Raised 5-point center gold star
+        drawStar2D(0, 0, 7.2, 3.1);
+        ctx.fillStyle = "#fff7c9";
         ctx.fill();
-        ctx.fillStyle = "#fff2a8";
-        ctx.font = "900 8px Segoe UI, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("★", 0, 0.5);
+        ctx.stroke();
+
+        drawSparkle2D(-13, -11, 3.8 * pulse, "#fff8c7");
+        drawSparkle2D(13, 9, 3.0 * pulse, "#ffe488");
         ctx.restore();
         continue;
       }
 
-      ctx.fillStyle = spec.color;
-      ctx.globalAlpha = 0.22;
+      // Faceted 2.5D Glowing Diamond Crystal (matches all 8 reference crystals)
+      const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 28 * pulse);
+      aura.addColorStop(0, spec.ring);
+      aura.addColorStop(0.45, spec.color + "66");
+      aura.addColorStop(1, spec.color + "00");
+      ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(0, 0, item.radius * 1.45 * pulse, 0, Math.PI * 2);
+      ctx.arc(0, 0, 28 * pulse, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#1b2019";
-      ctx.beginPath();
-      ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.lineWidth = 2.6;
+      // Back half of tilted glowing orbital ring
+      ctx.save();
+      ctx.rotate(-0.42);
       ctx.strokeStyle = spec.ring;
+      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = 0.82;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 21, 7.2, 0, Math.PI, Math.PI * 2);
+      ctx.stroke();
+      if (item.type === "shield") {
+        ctx.rotate(0.84);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20, 6.8, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Faceted Upright Diamond Crystal Body (4-facet specular crystal shading)
+      const rx = 14.5;
+      const ry = 17.5;
+      const drawFacet = (pts, fill) => {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let p = 1; p < pts.length; p++) ctx.lineTo(pts[p][0], pts[p][1]);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+      };
+      // Top-left bright facet, top-right mid-bright, bottom-left mid, bottom-right deep shaded
+      drawFacet([[0, -ry], [-rx, 0], [0, 2]], spec.ring);
+      drawFacet([[0, -ry], [rx, 0], [0, 2]], spec.color);
+      drawFacet([[-rx, 0], [0, ry], [0, 2]], spec.color);
+      drawFacet([[rx, 0], [0, ry], [0, 2]], "#1a1f24");
+      ctx.globalAlpha = 0.55;
+      drawFacet([[rx, 0], [0, ry], [0, 2]], spec.color);
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -ry);
+      ctx.lineTo(rx, 0);
+      ctx.lineTo(0, ry);
+      ctx.lineTo(-rx, 0);
+      ctx.closePath();
       ctx.stroke();
 
-      ctx.fillStyle = spec.color;
+      // Front half of tilted glowing orbital ring
+      ctx.save();
+      ctx.rotate(-0.42);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = 0.9;
       ctx.beginPath();
-      ctx.arc(0, 0, item.radius - 3.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.ellipse(0, 0, 21, 7.2, 0, 0, Math.PI);
+      ctx.stroke();
+      if (item.type === "shield") {
+        ctx.rotate(0.84);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20, 6.8, 0, 0, Math.PI);
+        ctx.stroke();
+      }
+      ctx.restore();
 
-      ctx.fillStyle = "#1b160c";
-      ctx.font = item.type === "combo" ? "900 11px Segoe UI, sans-serif" : "900 13px Segoe UI, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(spec.symbol, 0, 1);
+      // Sculpted Center Emblem per Item Type
+      ctx.save();
+      if (item.type === "medal") {
+        drawStar2D(0, 0.5, 8.2, 3.6);
+        ctx.fillStyle = "#fff8cc";
+        ctx.strokeStyle = "#5c3406";
+        ctx.lineWidth = 1.6;
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === "combo") {
+        ctx.font = "900 13px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.strokeStyle = "#5e2204";
+        ctx.lineWidth = 3;
+        ctx.strokeText("2x", 0, 1);
+        ctx.fillStyle = "#fff6cf";
+        ctx.fillText("2x", 0, 1);
+      } else if (item.type === "shield") {
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.lineTo(6.5, -5.5);
+        ctx.lineTo(5.8, 1.5);
+        ctx.quadraticCurveTo(4.5, 6.5, 0, 8.8);
+        ctx.quadraticCurveTo(-4.5, 6.5, -5.8, 1.5);
+        ctx.lineTo(-6.5, -5.5);
+        ctx.closePath();
+        ctx.fillStyle = "#dff6ff";
+        ctx.strokeStyle = "#12325c";
+        ctx.lineWidth = 1.6;
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === "repair") {
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#0e4d23";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-3, -8, 6, 16);
+        ctx.fillRect(-8, -3, 16, 6);
+        ctx.strokeRect(-3, -8, 6, 16);
+        ctx.strokeRect(-8, -3, 16, 6);
+      } else if (item.type === "spread") {
+        ctx.strokeStyle = "#5c1706";
+        ctx.fillStyle = "#fff3d6";
+        ctx.lineWidth = 1.5;
+        [-0.45, 0, 0.45].forEach((a) => {
+          ctx.save();
+          ctx.translate(0, 6);
+          ctx.rotate(a);
+          ctx.beginPath();
+          ctx.moveTo(0, -13);
+          ctx.lineTo(3, -8);
+          ctx.lineTo(-3, -8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -8);
+          ctx.stroke();
+          ctx.restore();
+        });
+      } else if (item.type === "cannon") {
+        ctx.rotate(-0.68);
+        ctx.fillStyle = "#e8f3ff";
+        ctx.strokeStyle = "#122652";
+        ctx.lineWidth = 1.4;
+        [-3.4, 3.4].forEach((ox) => {
+          ctx.fillRect(ox - 2.1, -6.5, 4.2, 13);
+          ctx.strokeRect(ox - 2.1, -6.5, 4.2, 13);
+        });
+      } else if (item.type === "rapid") {
+        ctx.rotate(-0.7);
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#084447";
+        ctx.lineWidth = 1.1;
+        [-4.5, -1.5, 1.5, 4.5].forEach((ox, idx) => {
+          const oy = idx % 2 === 0 ? -4 : -7;
+          ctx.fillRect(ox - 1.2, oy, 2.4, 9);
+          ctx.strokeRect(ox - 1.2, oy, 2.4, 9);
+        });
+      } else if (item.type === "ace") {
+        ctx.fillStyle = "#ffe066";
+        ctx.fillRect(-11, -2.2, 22, 4.4);
+        ctx.fillStyle = "#1b1c1f";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-2.5, -6.5, 5, 13);
+        ctx.fillRect(-6.5, -2.5, 13, 5);
+        ctx.strokeRect(-2.5, -6.5, 5, 13);
+        ctx.strokeRect(-6.5, -2.5, 13, 5);
+      }
+      ctx.restore();
+
+      // Twinkling 4-point sparkles
+      drawSparkle2D(-14, -12, 3.8 * pulse, "#ffffff");
+      drawSparkle2D(14, 10, 3.2 * pulse, spec.ring);
 
       ctx.restore();
     }
+  }
+
+  function drawDepartureAirfield2D() {
+    if (takeoff.airfieldX <= -1400) return;
+    const ox = takeoff.airfieldX;
+    const gy = PLAY_H;
+
+    ctx.save();
+    ctx.translate(ox, 0);
+
+    // 1. Corrugated Olive-Steel Arch Hangar ("HANGAR 01") — Faithful to Reference
+    const hx = 14;
+    const hw = 212;
+    const hh = 94;
+    const archGrad = ctx.createLinearGradient(0, gy - hh, 0, gy);
+    archGrad.addColorStop(0, "#5c684d");
+    archGrad.addColorStop(0.55, "#424d37");
+    archGrad.addColorStop(1, "#2d3525");
+    ctx.fillStyle = archGrad;
+    ctx.strokeStyle = "#181d15";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(hx, gy);
+    ctx.lineTo(hx, gy - hh * 0.44);
+    ctx.quadraticCurveTo(hx + hw * 0.5, gy - hh * 1.24, hx + hw, gy - hh * 0.44);
+    ctx.lineTo(hx + hw, gy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crisp corrugated flutes + draped camo net accent on roof right
+    ctx.strokeStyle = "rgba(18, 22, 14, 0.45)";
+    ctx.lineWidth = 1.6;
+    for (let rx = hx + 12; rx < hx + hw - 8; rx += 12) {
+      ctx.beginPath();
+      ctx.moveTo(rx, gy);
+      ctx.lineTo(rx, gy - hh * 0.72);
+      ctx.stroke();
+    }
+
+    // Recessed Open Hangar Bay with Warm Illuminated Workshop Interior
+    const bx = hx + 32;
+    const bw = hw - 64;
+    const bh = 54;
+    const bayGrad = ctx.createLinearGradient(0, gy - bh, 0, gy);
+    bayGrad.addColorStop(0, "#1d2018");
+    bayGrad.addColorStop(0.62, "#2f2c22");
+    bayGrad.addColorStop(0.68, "#7d6b4f");
+    bayGrad.addColorStop(1, "#9c8766");
+    ctx.fillStyle = bayGrad;
+    ctx.fillRect(bx, gy - bh, bw, bh);
+    // Interior warm light glow + shelves & red drum silhouette
+    const intGlow = ctx.createRadialGradient(bx + bw * 0.5, gy - 20, 4, bx + bw * 0.5, gy - 20, 68);
+    intGlow.addColorStop(0, "rgba(255, 214, 130, 0.52)");
+    intGlow.addColorStop(1, "rgba(255, 190, 90, 0)");
+    ctx.fillStyle = intGlow;
+    ctx.fillRect(bx, gy - bh, bw, bh);
+    ctx.fillStyle = "#594129";
+    ctx.fillRect(bx + bw * 0.54, gy - 36, 36, 34);
+    ctx.fillStyle = "#9e2d24";
+    ctx.fillRect(bx + bw * 0.42, gy - 16, 10, 14);
+    // Dark steel bay frame
+    ctx.strokeStyle = "#20251c";
+    ctx.lineWidth = 3.2;
+    ctx.strokeRect(bx, gy - bh, bw, bh);
+
+    // Riveted Olive-Steel "HANGAR 01" Signboard + Twin Caged Sconce Lanterns
+    const sw = 88;
+    const sx = hx + hw * 0.5 - sw * 0.5;
+    const sy = gy - bh - 20;
+    ctx.fillStyle = "#464b3d";
+    ctx.fillRect(sx, sy, sw, 18);
+    ctx.strokeStyle = "#1e2219";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(sx, sy, sw, 18);
+    ctx.fillStyle = "#f2ead2";
+    ctx.font = "900 11px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("HANGAR 01", hx + hw * 0.5, sy + 9.5);
+
+    [sx - 8, sx + sw + 8].forEach((lx) => {
+      const lg = ctx.createRadialGradient(lx, sy + 10, 1, lx, sy + 10, 18);
+      lg.addColorStop(0, "rgba(255, 232, 150, 0.85)");
+      lg.addColorStop(1, "rgba(255, 200, 90, 0)");
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(lx, sy + 10, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffe8a6";
+      ctx.fillRect(lx - 2.2, sy + 6, 4.4, 7);
+    });
+
+    // Ammo crates + Crimson Red & Olive Ribbed Steel Fuel Drums
+    ctx.fillStyle = "#4f5a38";
+    ctx.strokeStyle = "#1b2016";
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(hx + 8, gy - 11, 14, 11);
+    ctx.strokeRect(hx + 8, gy - 11, 14, 11);
+    ctx.fillRect(hx + hw - 26, gy - 11, 18, 11);
+    ctx.strokeRect(hx + hw - 26, gy - 11, 18, 11);
+    ctx.fillRect(hx + hw + 2, gy - 18, 14, 18);
+    ctx.strokeRect(hx + hw + 2, gy - 18, 14, 18);
+    ctx.fillStyle = "#b82e26";
+    ctx.fillRect(hx + hw + 18, gy - 19, 12, 19);
+    ctx.strokeRect(hx + hw + 18, gy - 19, 12, 19);
+    ctx.fillStyle = "#4a5438";
+    ctx.fillRect(hx + hw + 33, gy - 19, 12, 19);
+    ctx.strokeRect(hx + hw + 33, gy - 19, 12, 19);
+
+    // 2. Heavy X-Braced Armored WWII Control Tower + Blue Glass Cab + Side Catwalk
+    const tx = 296;
+    const tw = 52;
+    const th = 112;
+    ctx.fillStyle = "#565a52";
+    ctx.strokeStyle = "#1e221b";
+    ctx.lineWidth = 2;
+    ctx.fillRect(tx, gy - th, tw, th);
+    ctx.strokeRect(tx, gy - th, tw, th);
+
+    // 3 Recessed X-Braced Steel Bays
+    for (let r = 0; r < 3; r++) {
+      const by = gy - th + 6 + r * 35;
+      ctx.strokeStyle = "#2b2f28";
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(tx + 5, by, tw - 10, 30);
+      ctx.beginPath();
+      ctx.moveTo(tx + 6, by + 1);
+      ctx.lineTo(tx + tw - 6, by + 29);
+      ctx.moveTo(tx + tw - 6, by + 1);
+      ctx.lineTo(tx + 6, by + 29);
+      ctx.stroke();
+    }
+
+    // Golden-Olive Cantilever Collar
+    ctx.fillStyle = "#b09446";
+    ctx.fillRect(tx - 5, gy - th - 10, tw + 10, 10);
+    ctx.strokeRect(tx - 5, gy - th - 10, tw + 10, 10);
+
+    // Angled Tinted Blue-Steel Observation Glass Cab + Mullions + Roof + Side Catwalk
+    ctx.fillStyle = "#2c6082";
+    ctx.beginPath();
+    ctx.moveTo(tx - 10, gy - th - 32);
+    ctx.lineTo(tx + tw + 10, gy - th - 32);
+    ctx.lineTo(tx + tw + 4, gy - th - 10);
+    ctx.lineTo(tx - 4, gy - th - 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#3b4434";
+    ctx.fillRect(tx - 13, gy - th - 39, tw + 26, 7);
+    ctx.strokeRect(tx - 13, gy - th - 39, tw + 26, 7);
+    // Side Catwalk Bridge
+    ctx.fillStyle = "#2a3026";
+    ctx.fillRect(tx + tw + 6, gy - th - 20, 62, 5);
+    ctx.strokeStyle = "#6e7466";
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(tx + tw + 6, gy - th - 31, 62, 11);
+
+    // Spinning Radar + Blinking Red Beacon
+    const radarW = 13 * Math.abs(Math.cos(elapsed * 2.6)) + 3;
+    ctx.strokeStyle = "#1b1f18";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(tx + tw * 0.5, gy - th - 39);
+    ctx.lineTo(tx + tw * 0.5, gy - th - 58);
+    ctx.stroke();
+    ctx.fillStyle = "#c2cab8";
+    ctx.fillRect(tx + tw * 0.5 - radarW, gy - th - 60, radarW * 2, 5);
+    const beaconOn = Math.sin(elapsed * 6.5) > -0.1;
+    if (beaconOn) {
+      ctx.fillStyle = "rgba(255, 68, 52, 0.35)";
+      ctx.beginPath();
+      ctx.arc(tx + tw + 4, gy - th - 45, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = beaconOn ? "#ff4e3d" : "#661b16";
+    ctx.beginPath();
+    ctx.arc(tx + tw + 4, gy - th - 45, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sculpted 2-Tier Sandbag Bunker Piles at Tower Base & Right Verge
+    ctx.fillStyle = "#baa06e";
+    ctx.strokeStyle = "#4d3e24";
+    ctx.lineWidth = 1.1;
+    for (let b = 0; b < 4; b++) {
+      ctx.beginPath();
+      ctx.ellipse(tx + 6 + b * 13, gy - 4, 8, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    for (let b = 0; b < 3; b++) {
+      ctx.beginPath();
+      ctx.ellipse(tx + 12 + b * 13, gy - 9.5, 7.5, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 3. Animated Fluttering Orange-White Windsock
+    const wx = 408;
+    ctx.strokeStyle = "#2b3027";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(wx, gy);
+    ctx.lineTo(wx, gy - 58);
+    ctx.stroke();
+    const wave = Math.sin(elapsed * 8.5) * 3.5;
+    for (let s = 0; s < 4; s++) {
+      ctx.fillStyle = s % 2 === 0 ? "#e85a22" : "#f2efe4";
+      ctx.beginPath();
+      ctx.moveTo(wx + 2 + s * 6, gy - 57 + s * 0.5 + wave * (s * 0.2));
+      ctx.lineTo(wx + 8 + s * 6, gy - 56 + s * 0.7 + wave * ((s + 1) * 0.25));
+      ctx.lineTo(wx + 8 + s * 6, gy - 48 - s * 0.7 + wave * ((s + 1) * 0.25));
+      ctx.lineTo(wx + 2 + s * 6, gy - 47 - s * 0.5 + wave * (s * 0.2));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 4. Runway Threshold "09", Zebra Stripes & Glowing Amber Marker Cones
+    ctx.fillStyle = "#2b3029";
+    ctx.fillRect(-10, gy, 1180, 34);
+    ctx.fillStyle = "rgba(242, 236, 214, 0.85)";
+    for (let k = 0; k < 4; k++) {
+      ctx.fillRect(54, gy + 4 + k * 7, 26, 4);
+    }
+    ctx.font = "900 18px 'Segoe UI', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("09", 94, gy + 24);
+    for (let dx = 160; dx < 1140; dx += 64) {
+      ctx.fillRect(dx, gy + 15, 32, 3.5);
+    }
+    for (let lx = 42; lx < 1120; lx += 140) {
+      const pulse = 0.65 + 0.35 * Math.sin(elapsed * 5.2 - lx * 0.02);
+      ctx.fillStyle = `rgba(255, 224, 128, ${0.34 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(lx, gy + 4, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#d99b2e";
+      ctx.fillRect(lx - 3.5, gy + 4, 7, 6);
+      ctx.fillStyle = "#fff0b3";
+      ctx.beginPath();
+      ctx.arc(lx, gy + 3, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // Shared 2.5D Riveted Steel Plate & Calibrated Gauge Canvas Helpers
+  function drawRivetedPlate25D(x, y, w, h, borderHex = "#747361", dangerGlow = false) {
+    ctx.save();
+    // 2.5D elevation shadow
+    ctx.shadowColor = dangerGlow ? "rgba(255, 68, 48, 0.52)" : "rgba(0, 0, 0, 0.72)";
+    ctx.shadowBlur = dangerGlow ? 16 : 12;
+    ctx.shadowOffsetY = 4;
+
+    const bg = ctx.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, "#3b4234");
+    bg.addColorStop(0.45, "#2b3025");
+    bg.addColorStop(1, "#1e2219");
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 6);
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+
+    // Warm subtle rust-bronze lower edge patina
+    const patina = ctx.createLinearGradient(x, y + h * 0.55, x, y + h);
+    patina.addColorStop(0, "rgba(140, 80, 32, 0)");
+    patina.addColorStop(1, "rgba(140, 80, 32, 0.22)");
+    ctx.fillStyle = patina;
+    ctx.beginPath();
+    ctx.roundRect(x + 2, y + 2, w - 4, h - 4, 4);
+    ctx.fill();
+
+    // Outer metallic bevel & inner recess line
+    ctx.strokeStyle = borderHex;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 6);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(242, 236, 206, 0.26)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + 1.5);
+    ctx.lineTo(x + w - 5, y + 1.5);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(16, 19, 13, 0.88)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(x + 3, y + 3, w - 6, h - 6, 4);
+    ctx.stroke();
+
+    // 4 Corner Recessed Steel Rivets
+    const pad = 7;
+    [
+      [x + pad, y + pad],
+      [x + w - pad, y + pad],
+      [x + pad, y + h - pad],
+      [x + w - pad, y + h - pad],
+    ].forEach(([rx, ry]) => {
+      ctx.fillStyle = "#181b14";
+      ctx.beginPath();
+      ctx.arc(rx + 0.6, ry + 0.6, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      const rg = ctx.createRadialGradient(rx - 0.8, ry - 0.8, 0.4, rx, ry, 2.2);
+      rg.addColorStop(0, "#cbc8b0");
+      rg.addColorStop(0.6, "#707262");
+      rg.addColorStop(1, "#2a2e25");
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawMiniHpBar25D(cx, y, w, h, pct, topCol = "#ffea8c", botCol = "#c77d1a") {
+    const clamped = Math.max(0, Math.min(1, pct));
+    const x = cx - w * 0.5;
+    ctx.save();
+    // Outer metallic bevel housing
+    ctx.fillStyle = "rgba(14, 17, 13, 0.92)";
+    ctx.strokeStyle = "#767768";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(x - 1.5, y - 1.5, w + 3, h + 3, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner recessed dark channel
+    ctx.fillStyle = "#181c15";
+    ctx.fillRect(x, y, w, h);
+
+    // 2.5D glossy bar fill + leading-edge glow
+    const fillW = Math.max(0, w * clamped);
+    if (fillW > 0.5) {
+      const fg = ctx.createLinearGradient(x, y, x, y + h);
+      fg.addColorStop(0, topCol);
+      fg.addColorStop(1, botCol);
+      ctx.fillStyle = fg;
+      ctx.fillRect(x, y, fillW, h);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+      ctx.fillRect(x, y, fillW, Math.max(1, h * 0.34));
+    }
+
+    // Subtle calibration tick marks
+    ctx.fillStyle = "rgba(12, 14, 10, 0.45)";
+    for (let tx = x + 8; tx < x + w - 4; tx += 8) {
+      ctx.fillRect(tx, y + h * 0.5, 1, h * 0.5);
+    }
+    ctx.restore();
+  }
+
+  function drawTakeoffTelemetry2D() {
+    if (state !== "takeoff") return;
+    const pct = Math.min(1, takeoff.timer / takeoff.duration);
+    const knots = Math.round(45 + Math.min(1, takeoff.timer / 1.45) * 145);
+    const alt = Math.max(0, Math.round((PLAY_H - 22 - plane.y) * 1.4));
+    const phaseTxt =
+      takeoff.timer < 1.05
+        ? "ACELERANDO NA PISTA 09"
+        : takeoff.timer < 2.0
+          ? "DECOLAGEM · RECOLHENDO TREM DE POUSO"
+          : "ALTITUDE DE COMBATE ATINGIDA";
+
+    ctx.save();
+    const bw = 376;
+    const bh = 48;
+    const bx = W * 0.5 - bw * 0.5;
+    const by = H - 66;
+
+    drawRivetedPlate25D(bx, by, bw, bh, "#8d7e52", false);
+
+    // Header text
+    ctx.fillStyle = "#f2c652";
+    ctx.font = "900 10.5px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`✈  ${phaseTxt}`, W * 0.5, by + 13);
+
+    // 3 Recessed Mini Digital Cockpit Telemetry Cells
+    const cells = [
+      `VEL: ${knots} KT`,
+      `ALT: ${alt} M`,
+      "PILOTO AUTOMÁTICO",
+    ];
+    const cellW = 108;
+    const gap = 8;
+    const startX = W * 0.5 - (cellW * 3 + gap * 2) * 0.5;
+    for (let c = 0; c < 3; c++) {
+      const cx = startX + c * (cellW + gap);
+      ctx.fillStyle = "#171b14";
+      ctx.strokeStyle = "#4c5142";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(cx, by + 20, cellW, 13, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = c === 2 ? "#a6f09c" : "#eee7d2";
+      ctx.font = "800 8.5px 'Segoe UI', sans-serif";
+      ctx.fillText(cells[c], cx + cellW * 0.5, by + 26.8);
+    }
+
+    // Calibrated 2.5D golden takeoff progress gauge
+    drawMiniHpBar25D(W * 0.5, by + bh - 10, bw - 28, 5, pct, "#fff1a8", "#be781c");
+    ctx.restore();
   }
 
   function drawGround() {
@@ -4609,12 +6329,14 @@
       ctx.arc(0, 0, 13 * fl, 0, Math.PI * 2);
       ctx.fill();
 
-      // Broken metal fragment silhouette
+      // Broken 2.5D beveled metallic wreckage piece with top specular sheen
       ctx.fillStyle = d.color;
-      ctx.strokeStyle = "#141618";
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "#121518";
+      ctx.lineWidth = 1.6;
       if (d.part === "wing") {
         ctx.fillRect(-13, -3.5, 26, 7);
+        ctx.fillStyle = "rgba(255, 248, 224, 0.34)";
+        ctx.fillRect(-12, -3.0, 24, 2.2);
         ctx.strokeRect(-13, -3.5, 26, 7);
       } else if (d.part === "tail") {
         ctx.beginPath();
@@ -4629,8 +6351,14 @@
         ctx.arc(0, 0, 7, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        ctx.fillStyle = "rgba(255, 245, 215, 0.38)";
+        ctx.beginPath();
+        ctx.arc(-2, -2, 2.6, 0, Math.PI * 2);
+        ctx.fill();
       } else {
         ctx.fillRect(-9, -4, 18, 8);
+        ctx.fillStyle = "rgba(255, 248, 224, 0.32)";
+        ctx.fillRect(-8, -3.4, 16, 2.4);
         ctx.strokeRect(-9, -4, 18, 8);
       }
       ctx.restore();
@@ -4640,12 +6368,18 @@
   function drawFloatingTexts() {
     ctx.save();
     ctx.textAlign = "center";
-    ctx.font = "900 14px Segoe UI, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.font = "900 14px 'Segoe UI', sans-serif";
+    ctx.lineJoin = "round";
     for (const ft of floatingTexts) {
       const alpha = Math.max(0, 1 - ft.life / ft.maxLife);
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = "#101411";
-      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      // 2.5D extruded metallic shadow + bold dark contour + crisp glowing label
+      ctx.fillStyle = "rgba(8, 11, 9, 0.82)";
+      ctx.fillText(ft.text, ft.x + 1.5, ft.y + 2.5);
+      ctx.strokeStyle = "#101411";
+      ctx.lineWidth = 3.6;
+      ctx.strokeText(ft.text, ft.x, ft.y);
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, ft.x, ft.y);
     }
@@ -4685,6 +6419,26 @@
     }
 
     ctx.rotate(plane.rotation);
+
+    // Retractable Main Landing Gear & Tailwheel during runway roll & liftoff
+    if (takeoff.gearDeploy > 0.05) {
+      const gScale = takeoff.gearDeploy;
+      ctx.save();
+      ctx.strokeStyle = "#262b24";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(8, 6);
+      ctx.lineTo(10, 6 + 11 * gScale);
+      ctx.moveTo(-21, 5);
+      ctx.lineTo(-22, 5 + 6 * gScale);
+      ctx.stroke();
+      ctx.fillStyle = "#141714";
+      ctx.beginPath();
+      ctx.arc(10, 6 + 12 * gScale, 4.2 * gScale, 0, Math.PI * 2);
+      ctx.arc(-22, 5 + 7 * gScale, 2.4 * gScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     ctx.fillStyle = liv.mid;
     ctx.strokeStyle = "#181d15";
@@ -4813,158 +6567,371 @@
   function drawBossAircraft(en) {
     const spec = en.spec || BOSS_SPECS[0];
     const span = spec.wingSpan || 90;
+    const isStage1Fortress = spec === BOSS_SPECS[0];
 
     ctx.save();
     ctx.translate(en.x, en.y);
 
-    // Swept giant upper & lower wings (top-side & bottom-side tactical profile)
-    ctx.fillStyle = en.hitFlash > 0 ? "#ffffff" : spec.bot;
-    ctx.strokeStyle = "#121416";
-    ctx.lineWidth = 2.2;
+    if (isStage1Fortress) {
+      const olive = en.hitFlash > 0 ? "#ffffff" : "#4d5a38";
+      const khaki = en.hitFlash > 0 ? "#f2f2f2" : "#837954";
+      const darkOlive = en.hitFlash > 0 ? "#e6e6e6" : "#333c29";
+      const yellow = en.hitFlash > 0 ? "#ffffff" : "#f0be32";
 
-    // Upper wing
-    ctx.beginPath();
-    ctx.moveTo(-12, -16);
-    ctx.lineTo(-42, -span);
-    ctx.lineTo(-10, -span);
-    ctx.lineTo(28, -16);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+      // Massive swept-tapered wings with khaki camo bands & bright yellow wingtips
+      ctx.strokeStyle = "#161a12";
+      ctx.lineWidth = 2;
+      [-1, 1].forEach((side) => {
+        ctx.fillStyle = olive;
+        ctx.beginPath();
+        ctx.moveTo(-24, side * 12);
+        ctx.lineTo(-14, side * (span - 14));
+        ctx.lineTo(8, side * (span - 14));
+        ctx.lineTo(18, side * 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
 
-    // Lower wing
-    ctx.beginPath();
-    ctx.moveTo(-12, 16);
-    ctx.lineTo(-42, span);
-    ctx.lineTo(-10, span);
-    ctx.lineTo(28, 16);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+        if (en.hitFlash <= 0) {
+          ctx.fillStyle = khaki;
+          ctx.fillRect(-16, side * 34, 24, side * 22);
+          ctx.fillStyle = "#a33930";
+          ctx.fillRect(-10, side * (span - 28), 10, side * 10);
+        }
 
-    // Outer propellers (4-engine silhouette)
-    for (const ey of [-span * 0.82, span * 0.82]) {
-      ctx.fillStyle = "#22252a";
-      ctx.fillRect(-38, ey - 5, 22, 10);
-      const b = 12 * Math.sin(elapsed * 38 + ey);
-      ctx.strokeStyle = "#181a1c";
-      ctx.lineWidth = 2.5;
+        // Bright golden-yellow wingtip
+        ctx.fillStyle = yellow;
+        ctx.beginPath();
+        ctx.moveTo(-14, side * (span - 14));
+        ctx.lineTo(-11, side * span);
+        ctx.lineTo(6, side * span);
+        ctx.lineTo(8, side * (span - 14));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner engine (dark cowl) + Outer engine (bright yellow cowl)
+        [
+          { y: side * 32, outer: false },
+          { y: side * 56, outer: true },
+        ].forEach((eng) => {
+          ctx.fillStyle = olive;
+          ctx.fillRect(-26, eng.y - 5, 20, 10);
+          ctx.fillStyle = eng.outer ? yellow : "#2a3026";
+          ctx.fillRect(-32, eng.y - 5.5, 8, 11);
+          const pb = 11 * Math.sin(elapsed * 42 + eng.y);
+          ctx.strokeStyle = "#16181a";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(-34, eng.y - pb);
+          ctx.lineTo(-34, eng.y + pb);
+          ctx.stroke();
+        });
+      });
+
+      // Iconic Triple Tail Fin Assembly (wide horizontal tail + twin endplates + tall central fin)
+      ctx.fillStyle = olive;
+      ctx.fillRect(52, -32, 16, 64);
+      ctx.strokeRect(52, -32, 16, 64);
+      [-32, 32].forEach((ty) => {
+        ctx.fillStyle = olive;
+        ctx.beginPath();
+        ctx.ellipse(60, ty, 9, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.fillStyle = olive;
       ctx.beginPath();
-      ctx.moveTo(-40, ey - b);
-      ctx.lineTo(-40, ey + b);
+      ctx.moveTo(40, -6);
+      ctx.quadraticCurveTo(56, -12, 64, -34);
+      ctx.quadraticCurveTo(72, -38, 74, -22);
+      ctx.lineTo(74, 0);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
+      if (en.hitFlash <= 0) {
+        ctx.fillStyle = "#a33930";
+        ctx.fillRect(61, -26, 7, 8);
+      }
+
+      // Giant Olive/Khaki Fortress Fuselage
+      const fg = ctx.createLinearGradient(0, -18, 0, 18);
+      fg.addColorStop(0, olive);
+      fg.addColorStop(0.55, khaki);
+      fg.addColorStop(1, darkOlive);
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(74, 0);
+      ctx.quadraticCurveTo(46, -17, -46, -16);
+      ctx.lineTo(-62, -10);
+      ctx.lineTo(-62, 10);
+      ctx.lineTo(-46, 16);
+      ctx.quadraticCurveTo(46, 17, 74, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Faceted B-17 Spiderweb Glass Nose Dome + Twin Chin Guns + Stepped Cockpit + Dorsal Turret
+      ctx.fillStyle = "#4d7488";
+      ctx.beginPath();
+      ctx.ellipse(-62, 0, 14, 10.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#d0dad8";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-76, 0);
+      ctx.lineTo(-54, 0);
+      ctx.moveTo(-66, -10);
+      ctx.lineTo(-66, 10);
+      ctx.stroke();
+
+      ctx.fillStyle = "#6c9eb5";
+      ctx.fillRect(-50, -14, 16, 8);
+      ctx.fillStyle = "#646b60";
+      ctx.beginPath();
+      ctx.arc(-28, -14, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Blue Core Shield Ring (matching uploaded image) or Exposed Red/Gold Target
+      ctx.strokeStyle = en.coreExposed ? (Math.sin(elapsed * 14) > 0 ? "#ff4b3a" : "#ffd65c") : "#5cc4ff";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(-8, 0, 21 + Math.sin(elapsed * 5) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Weak Points: Twin Giant Red-Ringed Underwing Pods & Central Turret with Red Crosshair Reticles
+      for (let w = 0; w < en.weakPoints.length; w++) {
+        const wp = en.weakPoints[w];
+        const wx = wp.offsetX;
+        const wy = wp.offsetY;
+        if (w !== 1) {
+          // Giant grey-olive underwing pod with crimson hazard band
+          ctx.fillStyle = wp.destroyed ? "#24211f" : wp.hitFlash > 0 ? "#ffffff" : "#788074";
+          ctx.strokeStyle = "#161a14";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(wx, wy, 19, 10.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (!wp.destroyed && wp.hitFlash <= 0) {
+            ctx.fillStyle = "#c93f32";
+            ctx.fillRect(wx - 11, wy - 9.5, 4, 19);
+          }
+        }
+        if (!wp.destroyed) {
+          const r = 19 + Math.sin(elapsed * 6.5 + w) * 2.5;
+          ctx.strokeStyle = wp.hitFlash > 0 ? "#ffffff" : "#ff4b42";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(wx, wy, r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(wx, wy - r - 6);
+          ctx.lineTo(wx, wy - r + 4);
+          ctx.moveTo(wx, wy + r - 4);
+          ctx.lineTo(wx, wy + r + 6);
+          ctx.moveTo(wx - r - 6, wy);
+          ctx.lineTo(wx - r + 4, wy);
+          ctx.moveTo(wx + r - 4, wy);
+          ctx.lineTo(wx + r + 6, wy);
+          ctx.stroke();
+
+          const pct = Math.max(0, wp.hp / wp.maxHp);
+          ctx.fillStyle = "rgba(10, 12, 14, 0.85)";
+          ctx.fillRect(wx - 18, wy - 31, 36, 5);
+          ctx.fillStyle = "#ffd65c";
+          ctx.fillRect(wx - 17, wy - 30, 34 * pct, 3);
+        }
+      }
+
+      ctx.restore();
+      drawBossTacticalHud(en);
+      return;
     }
 
-    // Twin tail stabilizer & vertical fin
-    ctx.fillStyle = en.hitFlash > 0 ? "#ffffff" : spec.top;
+    const bossIdx = Math.max(1, BOSS_SPECS.indexOf(spec));
+    const isHe177 = bossIdx === 1;
+    const isJu290 = bossIdx === 2;
+    const isJu390 = bossIdx === 3;
+    const isMe264 = bossIdx === 4;
+
+    const topCol = en.hitFlash > 0 ? "#ffffff" : spec.top;
+    const botCol = en.hitFlash > 0 ? "#ebebeb" : spec.bot;
+    const spinnerCol = en.hitFlash > 0 ? "#ffffff" : isHe177 ? "#ff6647" : isMe264 ? "#ff5a36" : isJu390 ? "#9ab5c9" : "#2d2a25";
+
+    // Swept giant upper & lower wings (Stage 2-5 bespoke 2.5D fallback)
     ctx.strokeStyle = "#121416";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(64, -5);
-    ctx.lineTo(86, -34);
-    ctx.lineTo(54, -34);
-    ctx.lineTo(38, -10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    ctx.lineWidth = 2.0;
+    [-1, 1].forEach((side) => {
+      ctx.fillStyle = topCol;
+      ctx.beginPath();
+      ctx.moveTo(-24, side * 12);
+      ctx.lineTo(-14, side * span);
+      ctx.lineTo(10, side * span);
+      ctx.lineTo(20, side * 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Stage-specific wing mottling & markings
+      if (en.hitFlash <= 0) {
+        ctx.fillStyle = botCol;
+        ctx.globalAlpha = isJu390 ? 0.35 : 0.48;
+        ctx.fillRect(-14, side * 34, 20, side * 24);
+        ctx.globalAlpha = 1;
+
+        // Wing insignia (Night roundel for He 177, Balkenkreuz for Ju 290/390/Me 264)
+        const wy = side * (span * 0.68);
+        if (isHe177) {
+          ctx.fillStyle = "#22344d";
+          ctx.beginPath();
+          ctx.arc(-2, wy, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#8a2b2b";
+          ctx.beginPath();
+          ctx.arc(-2, wy, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "#f2efe4";
+          ctx.fillRect(-8, wy - 2.2, 12, 4.4);
+          ctx.fillRect(-4.2, wy - 6, 4.4, 12);
+          ctx.fillStyle = "#181a1c";
+          ctx.fillRect(-7, wy - 1.3, 10, 2.6);
+          ctx.fillRect(-3.3, wy - 5, 2.6, 10);
+        }
+      }
+
+      // Engines: 2 massive coupled pods for He 177, 4 radial engines for Ju 290/390/Me 264
+      const engYs = isHe177 ? [side * 42] : [side * 30, side * 56];
+      for (const ey of engYs) {
+        const ew = isHe177 ? 24 : 18;
+        const eh = isHe177 ? 13 : 9.5;
+        ctx.fillStyle = botCol;
+        ctx.fillRect(-26, ey - eh * 0.5, ew, eh);
+        ctx.strokeRect(-26, ey - eh * 0.5, ew, eh);
+        ctx.fillStyle = spinnerCol;
+        ctx.beginPath();
+        ctx.ellipse(-28, ey, 5.2, eh * 0.44, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const pb = (isHe177 ? 14 : 11) * Math.sin(elapsed * 42 + ey);
+        ctx.strokeStyle = "#16181a";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-33, ey - pb);
+        ctx.lineTo(-33, ey + pb);
+        ctx.stroke();
+      }
+    });
+
+    // Tail Assembly: Single tall swept fin for He 177, Twin H-tail for Ju 290/390/Me 264
+    ctx.fillStyle = topCol;
+    ctx.strokeStyle = "#121416";
+    ctx.lineWidth = 1.9;
+    ctx.fillRect(50, -30, 15, 60);
+    ctx.strokeRect(50, -30, 15, 60);
+    if (isHe177) {
+      ctx.beginPath();
+      ctx.moveTo(42, -5);
+      ctx.quadraticCurveTo(58, -12, 65, -34);
+      ctx.quadraticCurveTo(73, -36, 74, -20);
+      ctx.lineTo(74, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      [-30, 30].forEach((ty) => {
+        ctx.fillStyle = topCol;
+        ctx.beginPath();
+        ctx.ellipse(58, ty, 10, 5.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
 
     // Giant Armored Fuselage
-    const fuseGrad = ctx.createLinearGradient(0, -24, 0, 24);
-    fuseGrad.addColorStop(0, en.hitFlash > 0 ? "#ffffff" : spec.top);
-    fuseGrad.addColorStop(1, en.hitFlash > 0 ? "#f0f0f0" : spec.bot);
+    const fuseGrad = ctx.createLinearGradient(0, -20, 0, 20);
+    fuseGrad.addColorStop(0, topCol);
+    fuseGrad.addColorStop(0.55, isJu390 && en.hitFlash <= 0 ? "#c8d6e2" : topCol);
+    fuseGrad.addColorStop(1, botCol);
     ctx.fillStyle = fuseGrad;
     ctx.beginPath();
-    ctx.moveTo(74, 4);
-    ctx.quadraticCurveTo(46, -22, -16, -22);
-    ctx.lineTo(-68, -12);
-    ctx.quadraticCurveTo(-84, 0, -68, 14);
-    ctx.lineTo(-14, 22);
-    ctx.quadraticCurveTo(46, 20, 74, 4);
+    ctx.moveTo(74, 0);
+    ctx.quadraticCurveTo(46, -18, -46, -16);
+    ctx.lineTo(-64, -10);
+    ctx.quadraticCurveTo(-76, 0, -64, 10);
+    ctx.lineTo(-46, 16);
+    ctx.quadraticCurveTo(46, 18, 74, 0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Cockpit glass & iron markings
-    ctx.fillStyle = "#d97b54";
+    // Nose Greenhouse & Cockpit
+    ctx.fillStyle = isMe264 ? "#446273" : isJu390 ? "#7bb8d9" : "#4d7488";
     ctx.beginPath();
-    ctx.moveTo(-36, -16);
-    ctx.quadraticCurveTo(-52, -24, -64, -10);
-    ctx.lineTo(-34, -8);
-    ctx.closePath();
+    ctx.ellipse(-62, 0, 13, 9.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = spec.accent;
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "#cfd8dc";
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(14, -6);
-    ctx.lineTo(28, -6);
-    ctx.moveTo(21, -13);
-    ctx.lineTo(21, 1);
+    ctx.moveTo(-74, 0);
+    ctx.lineTo(-54, 0);
+    ctx.moveTo(-64, -9);
+    ctx.lineTo(-64, 9);
     ctx.stroke();
 
-    // Exposed Core Glow once all weak points are destroyed
-    if (en.coreExposed) {
-      const pulse = 0.6 + 0.4 * Math.sin(elapsed * 9);
-      ctx.fillStyle = `rgba(255, 92, 62, ${0.35 + pulse * 0.4})`;
-      ctx.beginPath();
-      ctx.arc(-8, 0, 20, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#ffe28a";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(-8, 0, 15 + pulse * 5, 0, Math.PI * 2);
-      ctx.stroke();
+    if (isJu290 || isJu390) {
+      ctx.fillStyle = "#6c9eb5";
+      ctx.fillRect(-48, -14, 15, 7);
     }
 
-    // Weak Points (Engines & Central Turret)
-    for (const wp of en.weakPoints) {
+    // Blue Core Shield Ring or Exposed Core Alert
+    ctx.strokeStyle = en.coreExposed ? (Math.sin(elapsed * 14) > 0 ? "#ff4b3a" : "#ffd65c") : spec.accent || "#5cc4ff";
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.arc(-8, 0, 21 + Math.sin(elapsed * 5) * 2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Weak Points with 4-tick Red Tactical Crosshair Reticles
+    for (let w = 0; w < en.weakPoints.length; w++) {
+      const wp = en.weakPoints[w];
       const wx = wp.offsetX;
       const wy = wp.offsetY;
       if (wp.destroyed) {
-        // Charred destroyed pod
         ctx.fillStyle = "#1b1918";
         ctx.beginPath();
-        ctx.arc(wx, wy, 13, 0, Math.PI * 2);
+        ctx.arc(wx, wy, 12, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = "#5c3b28";
         ctx.lineWidth = 2;
         ctx.stroke();
       } else {
-        // Active engine/turret pod
-        ctx.fillStyle = wp.hitFlash > 0 ? "#ffffff" : "#3a3f46";
+        ctx.fillStyle = wp.hitFlash > 0 ? "#ffffff" : botCol;
         ctx.strokeStyle = "#121416";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.arc(wx, wy, 13, 0, Math.PI * 2);
+        ctx.arc(wx, wy, 11.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Spinning prop on engine weak points
-        if (wy !== 0) {
-          const pb = 18 * Math.sin(elapsed * 45 + wy);
-          ctx.strokeStyle = "#15171a";
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.moveTo(wx - 13, wy - pb);
-          ctx.lineTo(wx - 13, wy + pb);
-          ctx.stroke();
-        }
-
-        // Pulsing Tactical Target Reticle
-        const ringR = 19 + Math.sin(elapsed * 7) * 3;
-        ctx.strokeStyle = "#ff5c4d";
-        ctx.lineWidth = 2.2;
+        const r = 19 + Math.sin(elapsed * 6.5 + w) * 2.5;
+        ctx.strokeStyle = wp.hitFlash > 0 ? "#ffffff" : "#ff4b42";
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(wx, wy, ringR, 0, Math.PI * 2);
+        ctx.arc(wx, wy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(wx, wy - r - 6);
+        ctx.lineTo(wx, wy - r + 4);
+        ctx.moveTo(wx, wy + r - 4);
+        ctx.lineTo(wx, wy + r + 6);
+        ctx.moveTo(wx - r - 6, wy);
+        ctx.lineTo(wx - r + 4, wy);
+        ctx.moveTo(wx + r - 4, wy);
+        ctx.lineTo(wx + r + 6, wy);
         ctx.stroke();
 
-        // Mini HP bar next to weak point
         const pct = Math.max(0, wp.hp / wp.maxHp);
-        ctx.fillStyle = "rgba(10, 12, 14, 0.85)";
-        ctx.fillRect(wx - 16, wy - 28, 32, 5);
-        ctx.fillStyle = "#ffd65c";
-        ctx.fillRect(wx - 15, wy - 27, 30 * pct, 3);
+        drawMiniHpBar25D(wx, wy - 30, 36, 5, pct, "#fff0a0", "#d49120");
       }
     }
 
@@ -4976,141 +6943,1211 @@
 
   function drawBossTacticalHud(en) {
     const remaining = en.weakPoints.filter((p) => !p.destroyed).length;
-    const barW = 340;
+    const plateW = 396;
+    const plateH = 54;
+    const plateX = W * 0.5 - plateW * 0.5;
+    const plateY = 66;
+    const barW = 344;
     const barX = W * 0.5 - barW * 0.5;
-    const barY = 74;
+    const barY = plateY + 23;
+    const exposed = Boolean(en.coreExposed);
 
     ctx.save();
-    ctx.fillStyle = "rgba(14, 18, 15, 0.84)";
-    ctx.strokeStyle = en.coreExposed ? "#ff6c56" : "#d4a84f";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.roundRect(barX - 10, barY - 4, barW + 20, 40, 8);
-    ctx.fill();
-    ctx.stroke();
+    drawRivetedPlate25D(plateX, plateY, plateW, plateH, exposed ? "#d94d3b" : "#96824e", exposed);
 
-    ctx.fillStyle = "#fff6df";
-    ctx.font = "900 12px Segoe UI, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`CHEFE: ${en.name.toUpperCase()}`, W * 0.5, barY + 10);
+    // Header Row: Crimson danger icon + Boss Name + 3 Weak-Point Status Pips
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = exposed ? "#ff8b78" : "#f2c652";
+    ctx.font = "900 11px 'Segoe UI', sans-serif";
+    ctx.fillText(`☠ CHEFE: ${en.name.toUpperCase()}`, plateX + 18, plateY + 13);
 
-    // Hull HP bar
+    // 3 Illuminated Weak-Point Indicator Pips on top-right
+    for (let p = 0; p < en.weakPoints.length; p++) {
+      const wp = en.weakPoints[p];
+      const px = plateX + plateW - 50 + p * 14;
+      const py = plateY + 13;
+      ctx.fillStyle = "#161a14";
+      ctx.strokeStyle = "#6c6d5e";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (!wp.destroyed) {
+        const pulse = 0.72 + 0.28 * Math.sin(elapsed * 8 + p * 1.4);
+        ctx.fillStyle = `rgba(255, 78, 62, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = "#5c6055";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px - 2.2, py - 2.2);
+        ctx.lineTo(px + 2.2, py + 2.2);
+        ctx.moveTo(px + 2.2, py - 2.2);
+        ctx.lineTo(px - 2.2, py + 2.2);
+        ctx.stroke();
+      }
+    }
+
+    // Calibrated 2.5D Metallic Hull HP Gauge
     const hullPct = Math.max(0, en.hp / en.maxHp);
-    ctx.fillStyle = "#222624";
-    ctx.fillRect(barX, barY + 16, barW, 8);
-    ctx.fillStyle = en.coreExposed ? "#ff5c4d" : "#58b4e6";
-    ctx.fillRect(barX + 1, barY + 17, (barW - 2) * hullPct, 6);
+    const barTop = exposed ? "#ff9e8f" : "#9be0ff";
+    const barBot = exposed ? "#b8241c" : "#2476b5";
+    drawMiniHpBar25D(W * 0.5, barY, barW, 10, hullPct, barTop, barBot);
 
-    ctx.fillStyle = en.coreExposed ? "#9ae68f" : "#ffd86b";
-    ctx.font = "800 10px Segoe UI, sans-serif";
+    // Animated specular sweep across active Boss HP bar
+    const fillW = barW * hullPct;
+    if (fillW > 18) {
+      const sheenX = barX + ((elapsed * 140) % (fillW + 40)) - 20;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(barX, barY, fillW, 10);
+      ctx.clip();
+      const sg = ctx.createLinearGradient(sheenX - 16, barY, sheenX + 16, barY);
+      sg.addColorStop(0, "rgba(255,255,255,0)");
+      sg.addColorStop(0.5, "rgba(255,255,255,0.42)");
+      sg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = sg;
+      ctx.fillRect(sheenX - 16, barY, 32, 10);
+      ctx.restore();
+    }
+
+    // Tactical directive footer
+    ctx.textAlign = "center";
+    ctx.fillStyle = exposed ? "#a6f598" : "#ebdba9";
+    ctx.font = "800 9.5px 'Segoe UI', sans-serif";
     ctx.fillText(
-      en.coreExposed
-        ? "BLINDAGEM QUEBRADA! DESTRUA A FUSELAGEM!"
+      exposed
+        ? "BLINDAGEM QUEBRADA! DESTRUA O NÚCLEO DA FUSELAGEM!"
         : `PLANO DE ATAQUE: DESTRUA OS ALVOS (${remaining} RESTANTES)`,
       W * 0.5,
-      barY + 34
+      plateY + 43
     );
     ctx.restore();
   }
 
-  function drawDogfightEntities() {
-    // Player tracer rounds, cannons, rapid plasma & rockets
-    for (const b of playerBullets) {
-      if (b.isRocket) {
-        ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.fillStyle = "#ffae42";
+  function drawDetailedPlayerRocket2D(b) {
+    ctx.save();
+
+    // 1. Billowing Tapered 2D Missile Smoke Ribbon + Fuel Burn Core Streak
+    if (b.trail && b.trail.length > 1) {
+      for (let t = 0; t < b.trail.length; t++) {
+        const pt = b.trail[t];
+        const ratio = Math.max(0, 1 - pt.age / 0.52);
+        const radius = pt.ignited ? 3.5 + (1 - ratio) * 11.5 : 2.2 + (1 - ratio) * 5.0;
+        const alpha = ratio * (pt.ignited ? 0.55 : 0.28);
+        const sg = ctx.createRadialGradient(pt.x, pt.y, 0.5, pt.x, pt.y, radius);
+        if (pt.ignited && pt.age < 0.11) {
+          sg.addColorStop(0, `rgba(255, 224, 138, ${alpha * 1.3})`);
+          sg.addColorStop(0.5, `rgba(255, 130, 46, ${alpha * 0.85})`);
+          sg.addColorStop(1, "rgba(215, 212, 204, 0)");
+        } else {
+          sg.addColorStop(0, `rgba(238, 236, 228, ${alpha})`);
+          sg.addColorStop(0.55, `rgba(176, 178, 172, ${alpha * 0.65})`);
+          sg.addColorStop(1, "rgba(130, 134, 128, 0)");
+        }
+        ctx.fillStyle = sg;
         ctx.beginPath();
-        ctx.arc(-8, 0, 5, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#d9d4c5";
-        ctx.fillRect(-8, -3, 16, 6);
-        ctx.fillStyle = "#b6342c";
-        ctx.beginPath();
-        ctx.moveTo(8, -4);
-        ctx.lineTo(15, 0);
-        ctx.lineTo(8, 4);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      } else if (b.style === "cannon") {
-        ctx.fillStyle = "#79a8ff";
-        ctx.fillRect(b.x - 11, b.y - 3, 22, 6);
-        ctx.fillStyle = "#e8f2ff";
-        ctx.fillRect(b.x - 2, b.y - 1.5, 10, 3);
-      } else if (b.style === "rapid") {
-        ctx.fillStyle = "#5ce6d0";
-        ctx.fillRect(b.x - 10, b.y - 1.5, 20, 3);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(b.x, b.y - 0.8, 8, 1.6);
-      } else {
-        ctx.fillStyle = b.style === "spread" ? "#ff9e5e" : "#ffe588";
-        ctx.fillRect(b.x - 9, b.y - 1.6, 18, 3.2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(b.x, b.y - 0.8, 7, 1.6);
       }
     }
 
-    // Enemy projectiles (tracers, twin lasers, artillery bombs, homing missiles)
-    for (const eb of enemyBullets) {
-      if (eb.kind === "bomb") {
-        ctx.save();
-        ctx.translate(eb.x, eb.y);
-        ctx.fillStyle = "#2b2e33";
-        ctx.strokeStyle = "#ff8f42";
-        ctx.lineWidth = 2;
+    // 2. Booster Ignition Flash Shockwave right where the rocket engine lit!
+    if (b.ignitionFlash > 0) {
+      const fRatio = b.ignitionFlash / 0.24;
+      const r = 10 + (1 - fRatio) * 28;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const ig = ctx.createRadialGradient(b.igniteX, b.igniteY, 1, b.igniteX, b.igniteY, r);
+      ig.addColorStop(0, `rgba(255, 252, 230, ${fRatio * 0.95})`);
+      ig.addColorStop(0.45, `rgba(255, 152, 46, ${fRatio * 0.72})`);
+      ig.addColorStop(1, "rgba(255, 80, 24, 0)");
+      ctx.fillStyle = ig;
+      ctx.beginPath();
+      ctx.arc(b.igniteX, b.igniteY, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const ang = b.visualAngle !== undefined ? b.visualAngle : Math.atan2(b.vy || 0, Math.max(1, b.vx || 1));
+    ctx.translate(b.x, b.y);
+    ctx.rotate(ang);
+
+    // 3. Propulsion Fuel Burn Plume (Pilot Spark during underwing lag -> Supersonic Mach-Diamond Jet after ignition!)
+    if (b.ignited) {
+      const thrustNorm = Math.min(1, Math.max(0.25, b.vx / 1150));
+      const flicker = 0.86 + Math.sin(elapsed * 68 + b.life * 20) * 0.18;
+      const flameLen = (24 + thrustNorm * 24) * flicker;
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+
+      // Wide ambient propulsion bloom halo
+      const haloR = 18 + thrustNorm * 14;
+      const hg = ctx.createRadialGradient(-16, 0, 2, -16, 0, haloR);
+      hg.addColorStop(0, "rgba(255, 248, 214, 0.95)");
+      hg.addColorStop(0.42, "rgba(255, 148, 42, 0.65)");
+      hg.addColorStop(1, "rgba(255, 72, 20, 0)");
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(-16, 0, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer crimson-orange supersonic exhaust cone
+      const og = ctx.createLinearGradient(-13, 0, -13 - flameLen, 0);
+      og.addColorStop(0, "rgba(255, 184, 62, 0.95)");
+      og.addColorStop(0.45, "rgba(255, 92, 32, 0.85)");
+      og.addColorStop(1, "rgba(220, 38, 18, 0)");
+      ctx.fillStyle = og;
+      ctx.beginPath();
+      ctx.moveTo(-13, -4.8);
+      ctx.quadraticCurveTo(-13 - flameLen * 0.45, -3.4, -13 - flameLen, 0);
+      ctx.quadraticCurveTo(-13 - flameLen * 0.45, 3.4, -13, 4.8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Inner blinding white-gold fuel combustion core
+      const innerLen = flameLen * 0.64;
+      ctx.fillStyle = "rgba(255, 250, 224, 0.96)";
+      ctx.beginPath();
+      ctx.moveTo(-13, -2.5);
+      ctx.lineTo(-13 - innerLen, 0);
+      ctx.lineTo(-13, 2.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3 Crisp Supersonic Mach Shock Diamonds inside the jet!
+      ctx.fillStyle = "rgba(218, 246, 255, 0.9)";
+      for (let d = 0; d < 3; d++) {
+        const dx = -17 - d * (flameLen * 0.22);
+        const ds = (2.6 - d * 0.55) * flicker;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 8, 5.5, 0.35, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      } else if (eb.kind === "missile") {
-        ctx.save();
-        ctx.translate(eb.x, eb.y);
-        ctx.fillStyle = "#ffae42";
-        ctx.beginPath();
-        ctx.arc(8, 0, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#c9483b";
-        ctx.fillRect(-9, -3, 16, 6);
-        ctx.fillStyle = "#fff";
-        ctx.beginPath();
-        ctx.moveTo(-9, -3.5);
-        ctx.lineTo(-15, 0);
-        ctx.lineTo(-9, 3.5);
+        ctx.moveTo(dx + ds * 1.4, 0);
+        ctx.lineTo(dx, -ds);
+        ctx.lineTo(dx - ds * 1.4, 0);
+        ctx.lineTo(dx, ds);
         ctx.closePath();
         ctx.fill();
-        ctx.restore();
-      } else if (eb.kind === "laser") {
-        ctx.fillStyle = "#ff4066";
-        ctx.fillRect(eb.x - 9, eb.y - 1.8, 18, 3.6);
-        ctx.fillStyle = "#ffdbe3";
-        ctx.fillRect(eb.x - 6, eb.y - 0.8, 8, 1.6);
-      } else if (eb.kind === "cannon") {
-        ctx.fillStyle = "#ff9d42";
+      }
+      ctx.restore();
+    } else {
+      // Pre-ignition underwing pilot spark
+      const sp = 4 + Math.sin(elapsed * 80) * 2;
+      ctx.fillStyle = "rgba(255, 212, 92, 0.85)";
+      ctx.beginPath();
+      ctx.arc(-14, 0, sp, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-14, 0, sp * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. High-Craft 2D Air-to-Air Missile Silhouette
+    // Swept dark-steel rear stabilizer fins
+    ctx.fillStyle = "#3a4046";
+    ctx.strokeStyle = "#121517";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-7, -3.5);
+    ctx.lineTo(-14, -8.5);
+    ctx.lineTo(-11, -3.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-7, 3.5);
+    ctx.lineTo(-14, 8.5);
+    ctx.lineTo(-11, 3.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Exhaust nozzle bell
+    ctx.fillStyle = "#262a2e";
+    ctx.fillRect(-14.5, -2.8, 3.5, 5.6);
+
+    // Cylindrical metallic fuselage with 2.5D top highlight & bottom shading
+    const bodyGrad = ctx.createLinearGradient(0, -4, 0, 4);
+    bodyGrad.addColorStop(0, "#f2eee2");
+    bodyGrad.addColorStop(0.35, "#d8d4c5");
+    bodyGrad.addColorStop(0.75, "#8b8f84");
+    bodyGrad.addColorStop(1, "#4e534b");
+    ctx.fillStyle = bodyGrad;
+    ctx.fillRect(-11, -3.8, 21, 7.6);
+    ctx.strokeRect(-11, -3.8, 21, 7.6);
+
+    // Tactical gold & crimson identification bands + mid-body guidance strake
+    ctx.fillStyle = "#e8b43c";
+    ctx.fillRect(-4, -3.6, 2.6, 7.2);
+    ctx.fillStyle = "#c9342b";
+    ctx.fillRect(4.5, -3.6, 3.2, 7.2);
+    ctx.fillStyle = "#2d3238";
+    ctx.fillRect(-11.5, -0.8, 8.5, 1.6);
+
+    // Pointed glossy crimson-red warhead cone + bright specular glint
+    const noseGrad = ctx.createLinearGradient(10, -4, 18, 4);
+    noseGrad.addColorStop(0, "#ff6854");
+    noseGrad.addColorStop(0.5, "#cc2c22");
+    noseGrad.addColorStop(1, "#7d140e");
+    ctx.fillStyle = noseGrad;
+    ctx.beginPath();
+    ctx.moveTo(10, -3.9);
+    ctx.quadraticCurveTo(16, -2.6, 21, 0);
+    ctx.quadraticCurveTo(16, 2.6, 10, 3.9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crisp metallic top highlight along fuselage & nose
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-9, -2.1);
+    ctx.lineTo(15, -1.6);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawStyledPlayerBullet2D(b) {
+    if (b.isRocket) {
+      drawDetailedPlayerRocket2D(b);
+      return;
+    }
+    const ang = Math.atan2(b.vy || 0, b.vx || 1);
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(ang);
+
+    if (b.style === "cannon") {
+      // Blue aura + tapered wake + metallic shell + orbiting energy rings
+      const g = ctx.createRadialGradient(2, 0, 2, 2, 0, 16);
+      g.addColorStop(0, "rgba(180, 224, 255, 0.85)");
+      g.addColorStop(0.5, "rgba(92, 162, 255, 0.35)");
+      g.addColorStop(1, "rgba(92, 162, 255, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(2, 0, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(95, 160, 255, 0.72)";
+      ctx.beginPath();
+      ctx.moveTo(-22, 0);
+      ctx.lineTo(-2, -4.5);
+      ctx.lineTo(-2, 4.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#26446e";
+      ctx.fillRect(-7, -3.8, 16, 7.6);
+      ctx.beginPath();
+      ctx.moveTo(9, -3.8);
+      ctx.lineTo(16, 0);
+      ctx.lineTo(9, 3.8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#8cc2ff";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(2, 0, 3, 7, Math.sin(elapsed * 14) * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f2f8ff";
+      ctx.fillRect(-3, -1.7, 13, 3.4);
+    } else if (b.style === "spread") {
+      // Incendiary dart with fiery wake
+      ctx.fillStyle = "rgba(255, 120, 44, 0.78)";
+      ctx.beginPath();
+      ctx.moveTo(-19, 0);
+      ctx.lineTo(0, -3.6);
+      ctx.lineTo(0, 3.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#6e2912";
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(1, -5);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(1, 5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#fff8db";
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(1, -2.2);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(1, 2.2);
+      ctx.closePath();
+      ctx.fill();
+    } else if (b.style === "rapid") {
+      // Hyper-velocity cyan needle
+      ctx.fillStyle = "rgba(71, 250, 224, 0.72)";
+      ctx.beginPath();
+      ctx.moveTo(-22, 0);
+      ctx.lineTo(4, -2.2);
+      ctx.lineTo(4, 2.2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#1b5961";
+      ctx.fillRect(1, -2.2, 11, 4.4);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-2, -1.1, 13, 2.2);
+    } else {
+      // .50 CAL golden brass tracer
+      ctx.fillStyle = "rgba(255, 208, 84, 0.76)";
+      ctx.beginPath();
+      ctx.moveTo(-18, 0);
+      ctx.lineTo(2, -2.6);
+      ctx.lineTo(2, 2.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#d89b3c";
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(4, -2.6);
+      ctx.lineTo(-2, -2.4);
+      ctx.lineTo(-2, 2.4);
+      ctx.lineTo(4, 2.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-1, -1.2, 9, 2.4);
+    }
+    ctx.restore();
+  }
+
+  function drawZeroEnemy2D(x, y, phase, hitFlash, scale = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const greenTop = hitFlash ? "#ffffff" : "#1b3c2f";
+    const greenDark = hitFlash ? "#eeeeee" : "#12261e";
+    const bellyGrey = hitFlash ? "#f5f5f5" : "#8f9e99";
+    const cowlBlack = hitFlash ? "#ffffff" : "#111519";
+
+    // Far/upper wing (visible in 2.5D bank)
+    ctx.fillStyle = greenTop;
+    ctx.strokeStyle = "#0b1612";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-10, -4);
+    ctx.lineTo(-6, -21);
+    ctx.quadraticCurveTo(-1, -24, 4, -20);
+    ctx.lineTo(5, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Far wing yellow IFF leading edge + Hinomaru
+    if (!hitFlash) {
+      ctx.fillStyle = "#f2b22e";
+      ctx.fillRect(-10.5, -14, 2.5, 9);
+      ctx.fillStyle = "#f2f5f5";
+      ctx.beginPath();
+      ctx.ellipse(-1.5, -16, 4.6, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#c81f25";
+      ctx.beginPath();
+      ctx.ellipse(-1.5, -16, 3.4, 2.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Rounded vertical tail fin with twin royal-blue stripes & "X-133"
+    ctx.fillStyle = greenDark;
+    ctx.beginPath();
+    ctx.moveTo(15, -2);
+    ctx.lineTo(18, -12);
+    ctx.quadraticCurveTo(22, -16.5, 26, -13);
+    ctx.lineTo(27.5, -1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.fillStyle = "#1952a6";
+      ctx.fillRect(16.8, -5.8, 9.8, 1.5);
+      ctx.fillRect(16.2, -3.5, 10.6, 1.5);
+      ctx.fillStyle = "#eca92d";
+      ctx.font = "900 5.2px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("X-133", 21.8, -8.2);
+    }
+
+    // Two-tone fuselage (glossy IJN dark green upper + pale ash-grey belly)
+    const fuseGrad = ctx.createLinearGradient(0, -8, 0, 8);
+    fuseGrad.addColorStop(0, greenTop);
+    fuseGrad.addColorStop(0.58, greenDark);
+    fuseGrad.addColorStop(0.62, bellyGrey);
+    fuseGrad.addColorStop(1, bellyGrey);
+    ctx.fillStyle = fuseGrad;
+    ctx.beginPath();
+    ctx.moveTo(27, 1);
+    ctx.quadraticCurveTo(16, -6.5, -15, -7.2);
+    ctx.lineTo(-15, 7.2);
+    ctx.quadraticCurveTo(14, 6.5, 27, 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Fuselage Hinomaru (crimson red + crisp white ring)
+    if (!hitFlash) {
+      ctx.fillStyle = "#f2f5f5";
+      ctx.beginPath();
+      ctx.arc(3, 0.2, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#c81f25";
+      ctx.beginPath();
+      ctx.arc(3, 0.2, 4.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Blunt glossy jet-black radial engine cowling + silver spinner
+    ctx.fillStyle = cowlBlack;
+    ctx.beginPath();
+    ctx.roundRect(-24.5, -7.4, 10.2, 14.8, 3.2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = hitFlash ? "#ffffff" : "#d8dfe5";
+    ctx.beginPath();
+    ctx.moveTo(-24.5, -3);
+    ctx.lineTo(-29.5, 0);
+    ctx.lineTo(-24.5, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Multi-frame greenhouse canopy + antenna mast
+    ctx.fillStyle = hitFlash ? "#ffffff" : "#9bd4e6";
+    ctx.beginPath();
+    ctx.moveTo(-10, -6.4);
+    ctx.quadraticCurveTo(-3, -13.5, 5, -6.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (!hitFlash) {
+      ctx.strokeStyle = "#162d24";
+      ctx.lineWidth = 1.1;
+      [-6.5, -2.8, 1].forEach((rx) => {
         ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 5.4, 0, Math.PI * 2);
+        ctx.moveTo(rx, -6.5);
+        ctx.lineTo(rx, -10.5);
+        ctx.stroke();
+      });
+      ctx.strokeStyle = "#16191c";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(5.5, -6.2);
+      ctx.lineTo(4.0, -13.5);
+      ctx.stroke();
+    }
+
+    // Near/lower wing with yellow IFF leading edge, red wing-walk box & Hinomaru
+    ctx.fillStyle = greenTop;
+    ctx.strokeStyle = "#0b1612";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-11, 2.5);
+    ctx.lineTo(-7, 20.5);
+    ctx.quadraticCurveTo(-1, 23.5, 4, 19.5);
+    ctx.lineTo(6, 2.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.fillStyle = "#f2b22e";
+      ctx.fillRect(-11.2, 5.5, 2.6, 10);
+      ctx.strokeStyle = "#c82628";
+      ctx.lineWidth = 1.0;
+      ctx.strokeRect(-6.5, 4.2, 8.5, 6.2);
+      ctx.fillStyle = "#f2f5f5";
+      ctx.beginPath();
+      ctx.ellipse(-1.5, 16, 4.8, 3.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#c81f25";
+      ctx.beginPath();
+      ctx.ellipse(-1.5, 16, 3.5, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Spinning 3-blade propeller + blur
+    const blade = 15 * Math.sin(elapsed * 48 + (phase || 0));
+    ctx.strokeStyle = "rgba(242, 184, 54, 0.35)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(-26.5, 0, 2.2, 15.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#16191c";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-26.5, -blade);
+    ctx.lineTo(-26.5, blade);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBf109Enemy2D(x, y, phase, hitFlash, scale = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const olive = hitFlash ? "#ffffff" : "#364036";
+    const sage = hitFlash ? "#f2f2f2" : "#909782";
+    const belly = hitFlash ? "#f5f5f5" : "#92a6ae";
+    const yellow = hitFlash ? "#ffffff" : "#f5b618";
+
+    const drawCross2D = (cx, cy, s) => {
+      const a = s * 0.44;
+      const p = s * 0.16;
+      ctx.fillStyle = "#f2f4f2";
+      ctx.fillRect(cx - s, cy - a * 0.5 - p, s * 2, a + p * 2);
+      ctx.fillRect(cx - a * 0.5 - p, cy - s, a + p * 2, s * 2);
+      ctx.fillStyle = "#141618";
+      ctx.fillRect(cx - s * 0.92, cy - a * 0.5, s * 1.84, a);
+      ctx.fillRect(cx - a * 0.5, cy - s * 0.92, a, s * 1.84);
+    };
+
+    // Far/upper straight-tapered wing with squared-off yellow tip + Balkenkreuz
+    ctx.fillStyle = olive;
+    ctx.strokeStyle = "#141814";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-10, -3);
+    ctx.lineTo(-6, -22);
+    ctx.lineTo(1, -22);
+    ctx.lineTo(4, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.fillStyle = sage;
+      ctx.beginPath();
+      ctx.moveTo(-8, -11);
+      ctx.lineTo(-6.5, -18);
+      ctx.lineTo(1.5, -18);
+      ctx.lineTo(2.5, -11);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = yellow;
+      ctx.beginPath();
+      ctx.moveTo(-6.5, -18);
+      ctx.lineTo(-6, -22);
+      ctx.lineTo(1, -22);
+      ctx.lineTo(1.5, -18);
+      ctx.closePath();
+      ctx.fill();
+
+      drawCross2D(-2.5, -14.5, 3.4);
+    }
+
+    // Tailwheel
+    ctx.fillStyle = "#181c1e";
+    ctx.beginPath();
+    ctx.arc(22, 4.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Vertical tail fin (olive-sage front + bright yellow rudder)
+    ctx.fillStyle = sage;
+    ctx.beginPath();
+    ctx.moveTo(15, -2);
+    ctx.lineTo(18.5, -12.5);
+    ctx.quadraticCurveTo(22.5, -15.8, 26.2, -12.5);
+    ctx.lineTo(27.2, -1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.fillStyle = yellow;
+      ctx.beginPath();
+      ctx.moveTo(22.2, -14.2);
+      ctx.quadraticCurveTo(25.8, -13.8, 26.8, -8);
+      ctx.lineTo(27.2, -1);
+      ctx.lineTo(22.2, -1);
+      ctx.closePath();
+      ctx.fill();
+      drawCross2D(19.5, -8.5, 2.2);
+    }
+
+    // Fuselage (splinter camo rear + vibrant yellow nose + chin radiator)
+    const fuseGrad = ctx.createLinearGradient(0, -7, 0, 7);
+    fuseGrad.addColorStop(0, olive);
+    fuseGrad.addColorStop(0.55, sage);
+    fuseGrad.addColorStop(0.65, belly);
+    fuseGrad.addColorStop(1, belly);
+    ctx.fillStyle = fuseGrad;
+    ctx.beginPath();
+    ctx.moveTo(27, 0.5);
+    ctx.lineTo(10, -5.5);
+    ctx.lineTo(-21, -6.2);
+    ctx.lineTo(-21, 5.2);
+    ctx.lineTo(-10, 7.6);
+    ctx.lineTo(12, 5.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      // Vibrant yellow nose cowling + boxy chin radiator
+      ctx.fillStyle = yellow;
+      ctx.beginPath();
+      ctx.moveTo(-6, -6.0);
+      ctx.lineTo(-21, -6.2);
+      ctx.lineTo(-21, 5.2);
+      ctx.lineTo(-10, 7.6);
+      ctx.lineTo(-6, 5.8);
+      ctx.closePath();
+      ctx.fill();
+
+      // White "14" + Balkenkreuz + small X badge
+      ctx.fillStyle = "#e0e4de";
+      ctx.font = "900 7px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("14", 2.5, 2.6);
+      drawCross2D(10.5, 0.2, 4.0);
+      ctx.fillStyle = "#161a1c";
+      ctx.beginPath();
+      ctx.arc(16.8, 0.4, 2.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Dark conical spinner + propeller blur
+    ctx.fillStyle = hitFlash ? "#ffffff" : "#15191b";
+    ctx.beginPath();
+    ctx.moveTo(-21, -4.0);
+    ctx.lineTo(-28.5, 0);
+    ctx.lineTo(-21, 4.0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Angular boxy Bf 109E canopy + L-antenna mast
+    ctx.fillStyle = hitFlash ? "#ffffff" : "#9bd0de";
+    ctx.beginPath();
+    ctx.moveTo(-8, -5.8);
+    ctx.lineTo(-5, -10.8);
+    ctx.lineTo(4.5, -10.8);
+    ctx.lineTo(7, -5.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.strokeStyle = "#161a1c";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(8.5, -5.6);
+      ctx.lineTo(7.2, -13);
+      ctx.lineTo(9.2, -13);
+      ctx.stroke();
+    }
+
+    // Near/lower straight-tapered wing with squared-off yellow tip + Balkenkreuz
+    ctx.fillStyle = olive;
+    ctx.strokeStyle = "#141814";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-10, 2.5);
+    ctx.lineTo(-6, 22);
+    ctx.lineTo(1, 22);
+    ctx.lineTo(4, 2.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.fillStyle = sage;
+      ctx.beginPath();
+      ctx.moveTo(-8, 11);
+      ctx.lineTo(-6.5, 18);
+      ctx.lineTo(1.5, 18);
+      ctx.lineTo(2.5, 11);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = yellow;
+      ctx.beginPath();
+      ctx.moveTo(-6.5, 18);
+      ctx.lineTo(-6, 22);
+      ctx.lineTo(1, 22);
+      ctx.lineTo(1.5, 18);
+      ctx.closePath();
+      ctx.fill();
+
+      drawCross2D(-2.5, 14.5, 3.5);
+    }
+
+    const blade = 14.5 * Math.sin(elapsed * 52 + (phase || 0));
+    ctx.strokeStyle = "rgba(220, 228, 232, 0.25)";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(-24, 0, 2.0, 15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#16191c";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-24, -blade);
+    ctx.lineTo(-24, blade);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawStukaEnemy2D(x, y, phase, hitFlash, scale = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const darkOlive = hitFlash ? "#ffffff" : "#354231";
+    const lightOlive = hitFlash ? "#f2f2f2" : "#626e53";
+    const belly = hitFlash ? "#f5f5f5" : "#8ea4ad";
+    const yellow = hitFlash ? "#ffffff" : "#f4be34";
+
+    const drawCross2D = (cx, cy, s) => {
+      const a = s * 0.44;
+      const p = s * 0.16;
+      ctx.fillStyle = "#f2f4f2";
+      ctx.fillRect(cx - s, cy - a * 0.5 - p, s * 2, a + p * 2);
+      ctx.fillRect(cx - a * 0.5 - p, cy - s, a + p * 2, s * 2);
+      ctx.fillStyle = "#141618";
+      ctx.fillRect(cx - s * 0.92, cy - a * 0.5, s * 1.84, a);
+      ctx.fillRect(cx - a * 0.5, cy - s * 0.92, a, s * 1.84);
+    };
+
+    // Far/upper inverted-gull wing + Balkenkreuz
+    ctx.fillStyle = darkOlive;
+    ctx.strokeStyle = "#121610";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-10, -3);
+    ctx.lineTo(-6, -22);
+    ctx.lineTo(2, -21);
+    ctx.lineTo(4, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (!hitFlash) {
+      drawCross2D(-2, -15, 3.2);
+    }
+
+    // Squared-off tall Ju 87 vertical tail fin with diamond outline + tailwheel
+    ctx.fillStyle = "#181c19";
+    ctx.beginPath();
+    ctx.arc(23, 4.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = darkOlive;
+    ctx.beginPath();
+    ctx.moveTo(15, -2);
+    ctx.lineTo(19, -15);
+    ctx.lineTo(26.5, -15);
+    ctx.lineTo(27.5, -1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (!hitFlash) {
+      ctx.strokeStyle = "rgba(220, 226, 210, 0.72)";
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(22.5, -12.5);
+      ctx.lineTo(25.2, -9.2);
+      ctx.lineTo(22.5, -6);
+      ctx.lineTo(19.8, -9.2);
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    // Centerline SC500 belly bomb
+    ctx.fillStyle = "#1b1f1c";
+    ctx.beginPath();
+    ctx.ellipse(-2, 9.2, 7.5, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fuselage with splinter olive top, pale belly & deep blocky chin radiator
+    const fg = ctx.createLinearGradient(0, -7, 0, 7);
+    fg.addColorStop(0, darkOlive);
+    fg.addColorStop(0.55, lightOlive);
+    fg.addColorStop(0.65, belly);
+    fg.addColorStop(1, belly);
+    ctx.fillStyle = fg;
+    ctx.strokeStyle = "#121610";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(27.5, 0.5);
+    ctx.lineTo(10, -5.5);
+    ctx.lineTo(-21, -6.5);
+    ctx.lineTo(-21, 7.5);
+    ctx.lineTo(-10, 8.8);
+    ctx.lineTo(-7, 6.0);
+    ctx.lineTo(14, 5.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      // Iconic Yellow Rear Band + Balkenkreuz
+      ctx.fillStyle = yellow;
+      ctx.fillRect(14.5, -4.4, 3.2, 9.2);
+      drawCross2D(9.2, 0.2, 3.8);
+    }
+
+    // Dark spinner with GOLDEN-YELLOW base ring
+    ctx.fillStyle = yellow;
+    ctx.fillRect(-23.2, -4.0, 2.4, 8.0);
+    ctx.fillStyle = hitFlash ? "#ffffff" : "#1c211b";
+    ctx.beginPath();
+    ctx.moveTo(-23.2, -3.8);
+    ctx.lineTo(-29.2, 0);
+    ctx.lineTo(-23.2, 3.8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Long tandem Stuka greenhouse canopy + antenna mast & wire to tail
+    ctx.fillStyle = hitFlash ? "#ffffff" : "#9bd0de";
+    ctx.beginPath();
+    ctx.moveTo(-10, -5.8);
+    ctx.lineTo(-7.2, -11.2);
+    ctx.lineTo(6.5, -11.2);
+    ctx.lineTo(8.5, -5.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!hitFlash) {
+      ctx.strokeStyle = "#181c19";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(3, -11.2);
+      ctx.lineTo(3, -16.2);
+      ctx.lineTo(22.5, -14.8);
+      ctx.stroke();
+    }
+
+    // Iconic fixed spatted landing gear ("polaina") + near inverted-gull wing + Balkenkreuz
+    ctx.fillStyle = lightOlive;
+    ctx.strokeStyle = "#121610";
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-8, 4.5, 4.2, 8.5);
+    ctx.beginPath();
+    ctx.ellipse(-5.5, 13.5, 6.2, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#141714";
+    ctx.beginPath();
+    ctx.arc(-5.5, 16.5, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = darkOlive;
+    ctx.beginPath();
+    ctx.moveTo(-10, 2.5);
+    ctx.lineTo(-6, 21.5);
+    ctx.lineTo(2, 20.5);
+    ctx.lineTo(4, 2.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (!hitFlash) {
+      drawCross2D(-2, 14.5, 3.3);
+    }
+
+    // Spinning 3-blade yellow-tipped propeller
+    const blade = 14.5 * Math.sin(elapsed * 50 + (phase || 0));
+    ctx.strokeStyle = "rgba(244, 190, 52, 0.35)";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(-24.5, 0, 2.0, 15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#16191c";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-24.5, -blade);
+    ctx.lineTo(-24.5, blade);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Bespoke 2D Fallback for Heavy Gunship (Twin-Engine Bf 110 Destroyer)
+  function drawHeavyGunship2D(x, y, phase, hitFlash, scale = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const olive = hitFlash ? "#ffffff" : "#4b4c3b";
+    const darkSlate = hitFlash ? "#f0f0f0" : "#2f3536";
+    const yellowBand = hitFlash ? "#ffffff" : "#f4be34";
+
+    const drawCross2D = (cx, cy, s) => {
+      ctx.fillStyle = "#f2efe4";
+      ctx.fillRect(cx - s, cy - s * 0.35, s * 2, s * 0.7);
+      ctx.fillRect(cx - s * 0.35, cy - s, s * 0.7, s * 2);
+      ctx.fillStyle = "#181a1c";
+      ctx.fillRect(cx - s * 0.85, cy - s * 0.22, s * 1.7, s * 0.44);
+      ctx.fillRect(cx - s * 0.22, cy - s * 0.85, s * 0.44, s * 1.7);
+    };
+
+    // Far & Near broad twin-engine wings with Balkenkreuz + twin engine pods
+    [-1, 1].forEach((side) => {
+      ctx.fillStyle = side < 0 ? darkSlate : olive;
+      ctx.strokeStyle = "#121514";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-10, side * 3);
+      ctx.lineTo(-6, side * 28);
+      ctx.lineTo(6, side * 27);
+      ctx.lineTo(8, side * 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (!hitFlash) {
+        drawCross2D(0, side * 19, 3.4);
+      }
+
+      // Twin engine nacelle + dark spinner + golden-yellow collar ring
+      const ey = side * 14;
+      ctx.fillStyle = darkSlate;
+      ctx.fillRect(-16, ey - 4.2, 16, 8.4);
+      ctx.strokeRect(-16, ey - 4.2, 16, 8.4);
+      ctx.fillStyle = yellowBand;
+      ctx.fillRect(-17.5, ey - 3.6, 2.4, 7.2);
+      ctx.fillStyle = "#1e2226";
+      ctx.beginPath();
+      ctx.ellipse(-20, ey, 4.2, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const pb = 10.5 * Math.sin(elapsed * 48 + (phase || 0) + side);
+      ctx.strokeStyle = "#15171a";
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(-23, ey - pb);
+      ctx.lineTo(-23, ey + pb);
+      ctx.stroke();
+    });
+
+    // Twin Oval H-Tail Assembly
+    ctx.fillStyle = olive;
+    ctx.strokeStyle = "#121514";
+    ctx.lineWidth = 1.3;
+    ctx.fillRect(22, -13, 7, 26);
+    ctx.strokeRect(22, -13, 7, 26);
+    [-13, 13].forEach((ty) => {
+      ctx.fillStyle = darkSlate;
+      ctx.beginPath();
+      ctx.ellipse(25.5, ty, 5.2, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Sleek Heavy Destroyer Fuselage
+    const fg = ctx.createLinearGradient(0, -8, 0, 8);
+    fg.addColorStop(0, olive);
+    fg.addColorStop(1, darkSlate);
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(28, 0);
+    ctx.quadraticCurveTo(16, -7, -14, -7);
+    ctx.lineTo(-26, -3.5);
+    ctx.lineTo(-26, 3.5);
+    ctx.lineTo(-14, 7);
+    ctx.quadraticCurveTo(16, 7, 28, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Yellow rear fuselage theater band + Balkenkreuz
+    if (!hitFlash) {
+      ctx.fillStyle = yellowBand;
+      ctx.fillRect(14.5, -5.2, 4.2, 10.4);
+      drawCross2D(9.5, 0, 3.8);
+    }
+
+    // Long Tandem Greenhouse Canopy
+    ctx.fillStyle = "#76a8bf";
+    ctx.beginPath();
+    ctx.moveTo(-11, -5.5);
+    ctx.quadraticCurveTo(-2, -11.5, 8, -5.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Quad Forward Nose Cannons + Orange Muzzle Glint
+    ctx.fillStyle = "#181a1c";
+    ctx.fillRect(-33, -2.6, 8, 1.5);
+    ctx.fillRect(-33, 1.1, 8, 1.5);
+    if (Math.sin(elapsed * 22 + (phase || 0)) > 0.35) {
+      ctx.fillStyle = "rgba(255, 160, 52, 0.85)";
+      ctx.beginPath();
+      ctx.ellipse(-36, 0, 4.5, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawDogfightEntities() {
+    // Player tracer rounds, spread darts, 20mm cannons, rapid needles & rockets
+    for (const b of playerBullets) {
+      drawStyledPlayerBullet2D(b);
+    }
+
+    // Enemy projectiles (high-contrast tracers, spinning artillery orbs, twin lasers, WWII bombs, homing missiles)
+    for (const eb of enemyBullets) {
+      const ang = Math.atan2(eb.vy || 0, eb.vx || -1);
+      ctx.save();
+      ctx.translate(eb.x, eb.y);
+      ctx.rotate(ang);
+
+      if (eb.kind === "bomb") {
+        // WWII aerial bomb aligned to gravity arc (no rocket flame!)
+        ctx.fillStyle = "#454d58";
+        ctx.fillRect(-11, -5.5, 4.5, 11);
+        ctx.fillStyle = "#2a2f36";
+        ctx.strokeStyle = "#ff5a24";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(2, 0, 8.5, 5.2, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#fff2cc";
+        ctx.stroke();
+        ctx.fillStyle = "#ff6a2b";
+        ctx.fillRect(3, -4.8, 2.6, 9.6);
+      } else if (eb.kind === "missile") {
+        const fl = 8 + Math.sin(elapsed * 46) * 3;
+        ctx.fillStyle = "#ff4e26";
         ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 2.2, 0, Math.PI * 2);
+        ctx.moveTo(-8, -3.5);
+        ctx.lineTo(-8 - fl, 0);
+        ctx.lineTo(-8, 3.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#3a2626";
+        ctx.fillRect(-9, -6, 4.5, 12);
+        ctx.fillStyle = "#8e2420";
+        ctx.fillRect(-8, -3.2, 16, 6.4);
+        ctx.fillStyle = "#ffc94d";
+        ctx.fillRect(2, -3.2, 2.8, 6.4);
+        ctx.fillStyle = "#2e2e34";
+        ctx.beginPath();
+        ctx.moveTo(8, -3.6);
+        ctx.lineTo(15, 0);
+        ctx.lineTo(8, 3.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = Math.sin(elapsed * 26) > 0 ? "#fff0a8" : "#ff3b2f";
+        ctx.beginPath();
+        ctx.arc(15, 0, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (eb.kind === "laser") {
+        ctx.fillStyle = "#3b071a";
+        ctx.fillRect(-12, -3, 24, 6);
+        ctx.fillStyle = "#ff2868";
+        ctx.fillRect(-11, -2, 22, 4);
+        ctx.fillStyle = "#ffe4ef";
+        ctx.fillRect(-9, -0.9, 18, 1.8);
+      } else if (eb.kind === "cannon") {
+        ctx.fillStyle = "rgba(255, 108, 38, 0.72)";
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(0, -4);
+        ctx.lineTo(0, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#2a080d";
+        ctx.beginPath();
+        ctx.arc(0, 0, 6.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ff8429";
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ffc25c";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 8.2, 4.2, elapsed * 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#fff6d4";
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        ctx.fillStyle = "#ff5b49";
+        ctx.fillStyle = "rgba(255, 66, 56, 0.7)";
         ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 4.2, 0, Math.PI * 2);
+        ctx.moveTo(-13, 0);
+        ctx.lineTo(0, -3.2);
+        ctx.lineTo(0, 3.2);
+        ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = "#ffd9d2";
+        ctx.fillStyle = "#2a080d";
         ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 1.8, 0, Math.PI * 2);
+        ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ff3b3b";
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff2db";
+        ctx.beginPath();
+        ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.restore();
     }
 
     // 5 Enemy Warplane Categories (facing left)
     for (const en of enemies) {
       if (en.kind === "bomber") {
         drawBossAircraft(en);
+        continue;
+      }
+      if (en.kind === "scout") {
+        drawZeroEnemy2D(en.x, en.y, en.phase, en.hitFlash > 0, 1.02);
+        // Enemy health bar for damaged ships
+        if (en.hp < en.maxHp) {
+          const pct = Math.max(0, en.hp / en.maxHp);
+          ctx.fillStyle = "rgba(10, 12, 14, 0.85)";
+          ctx.fillRect(en.x - 19, en.y - 24, 38, 5);
+          ctx.fillStyle = "#ff5c4d";
+          ctx.fillRect(en.x - 18, en.y - 23, 36 * pct, 3);
+        }
+        continue;
+      }
+      if (en.kind === "interceptor") {
+        drawBf109Enemy2D(en.x, en.y, en.phase, en.hitFlash > 0, 0.98);
+        if (en.hp < en.maxHp) {
+          const pct = Math.max(0, en.hp / en.maxHp);
+          drawMiniHpBar25D(en.x, en.y - 24, 38, 5, pct, "#ff9e8f", "#c92b22");
+        }
+        continue;
+      }
+      if (en.kind === "stuka") {
+        drawStukaEnemy2D(en.x, en.y, en.phase, en.hitFlash > 0, 1.02);
+        if (en.hp < en.maxHp) {
+          const pct = Math.max(0, en.hp / en.maxHp);
+          drawMiniHpBar25D(en.x, en.y - 25, 40, 5, pct, "#ff9e8f", "#c92b22");
+        }
+        continue;
+      }
+      if (en.kind === "heavy_gunship") {
+        drawHeavyGunship2D(en.x, en.y, en.phase, en.hitFlash > 0, 1.08);
+        if (en.hp < en.maxHp) {
+          const pct = Math.max(0, en.hp / en.maxHp);
+          drawMiniHpBar25D(en.x, en.y - 28, 44, 5.5, pct, "#ff9e8f", "#c92b22");
+        }
         continue;
       }
 
@@ -5249,40 +8286,22 @@
     ctx.save();
     ctx.translate(shakeX, shakeY);
 
-    // Collectible labels for non-coin supply crates
+    // All 9 collectibles now render their own bespoke 2.5D Merit 1944 medallion or faceted glowing crystal + emblem directly in scene3d.js
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const item of collectibles) {
-      if (item.type === "coin") continue;
-      const spec = ITEM_TYPES[item.type];
-      ctx.fillStyle = "rgba(14, 18, 15, 0.85)";
-      ctx.beginPath();
-      ctx.arc(item.x, item.y - item.radius - 8, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = spec.color;
-      ctx.font = item.type === "combo" ? "900 9px Segoe UI, sans-serif" : "900 11px Segoe UI, sans-serif";
-      ctx.fillText(spec.symbol, item.x, item.y - item.radius - 7.5);
-    }
 
     if (activeMode !== "dogfight") {
       for (const obs of obstacles) {
         if (obs.barricade && !obs.barricade.broken) {
-          const bx = obs.x + OBSTACLE_WIDTH * 0.36;
-          const bw = OBSTACLE_WIDTH * 0.28;
+          const cx = obs.x + OBSTACLE_WIDTH * 0.5;
           const pct = Math.max(0, obs.barricade.hp / obs.barricade.maxHp);
-          ctx.fillStyle = "rgba(10, 12, 14, 0.85)";
-          ctx.fillRect(bx - 6, obs.gapTop + 6, bw + 12, 6);
-          ctx.fillStyle = "#f2b84b";
-          ctx.fillRect(bx - 5, obs.gapTop + 7, (bw + 10) * pct, 4);
+          drawMiniHpBar25D(cx, obs.gapTop + 7, 36, 5, pct, "#fff0a6", "#c98520");
         }
         if (obs.enemy && obs.enemy.alive) {
           const ex = obs.x + OBSTACLE_WIDTH * 0.5;
           const ey = obs.enemy.y;
           const pct = Math.max(0, obs.enemy.hp / obs.enemy.maxHp);
-          ctx.fillStyle = "rgba(10, 12, 14, 0.85)";
-          ctx.fillRect(ex - 18, ey - 22, 36, 5);
-          ctx.fillStyle = "#ff5c4d";
-          ctx.fillRect(ex - 17, ey - 21, 34 * pct, 3);
+          drawMiniHpBar25D(ex, ey - 24, 36, 5, pct, "#ff9e8f", "#c92b22");
         }
       }
     } else {
@@ -5292,27 +8311,14 @@
             if (wp.destroyed) continue;
             const wx = en.x + wp.offsetX;
             const wy = en.y + wp.offsetY;
-            const ringR = 19 + Math.sin(elapsed * 7) * 3;
-            ctx.strokeStyle = "#ff5c4d";
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.arc(wx, wy, ringR, 0, Math.PI * 2);
-            ctx.stroke();
-
+            // All 5 Stage Bosses render bespoke 3D 4-tick red crosshair reticles in scene3d.js
             const pct = Math.max(0, wp.hp / wp.maxHp);
-            ctx.fillStyle = "rgba(10, 12, 14, 0.85)";
-            ctx.fillRect(wx - 16, wy - 28, 32, 5);
-            ctx.fillStyle = "#ffd65c";
-            ctx.fillRect(wx - 15, wy - 27, 30 * pct, 3);
+            drawMiniHpBar25D(wx, wy - 30, 38, 5.5, pct, "#fff0a0", "#d49120");
           }
           drawBossTacticalHud(en);
         } else if (en.maxHp > 2) {
-          const barW = 42;
           const pct = Math.max(0, en.hp / en.maxHp);
-          ctx.fillStyle = "rgba(10, 12, 14, 0.8)";
-          ctx.fillRect(en.x - barW * 0.5, en.y - 24, barW, 6);
-          ctx.fillStyle = "#e05344";
-          ctx.fillRect(en.x - barW * 0.5 + 1, en.y - 23, (barW - 2) * pct, 4);
+          drawMiniHpBar25D(en.x, en.y - 25, 42, 5.5, pct, "#ff9e8f", "#c92b22");
         }
       }
     }
@@ -5328,6 +8334,14 @@
       ctx.globalAlpha = 1;
     }
 
+    // Crisp 2D Underwing Drop-Launch Missiles + Billowing Smoke Ribbons & Mach-Diamond Propulsion
+    for (const b of playerBullets) {
+      if (b.isRocket) {
+        drawDetailedPlayerRocket2D(b);
+      }
+    }
+
+    drawTakeoffTelemetry2D();
     drawFloatingTexts();
     ctx.restore();
   }
@@ -5355,41 +8369,36 @@
 
     if (scene3d && scene3d.isReady()) {
       scene3d.setVisible(true);
-      scene3d.render({
-        stage: getCurrentStage(),
-        elapsed,
-        shakeX,
-        shakeY,
-        groundOffset,
-        skylineOffset,
-        plane,
-        isDying: state === "dying",
-        planeDestroyed,
-        livery: getLivery(),
-        hasShield,
-        invulnTimer,
-        activeMode,
-        fxEnabled: saveData.fx,
-        clouds,
-        distantBombers,
-        searchlights,
-        flakBursts,
-        obstacles,
-        enemies,
-        collectibles: collectibles.map((c) => ({
-          x: c.x,
-          y: c.y,
-          type: c.type,
-          phase: c.phase,
-          specColor: ITEM_TYPES[c.type].color,
-          specRing: ITEM_TYPES[c.type].ring,
-        })),
-        playerBullets,
-        enemyBullets,
-        particles,
-        debris: enemyDebris,
-        bgWar,
-      });
+      const snap = sceneSnapshot;
+      snap.stage = getCurrentStage();
+      snap.elapsed = elapsed;
+      snap.shakeX = shakeX;
+      snap.shakeY = shakeY;
+      snap.groundOffset = groundOffset;
+      snap.skylineOffset = skylineOffset;
+      snap.plane = plane;
+      snap.isDying = state === "dying";
+      snap.planeDestroyed = planeDestroyed;
+      snap.livery = getLivery();
+      snap.hasShield = hasShield;
+      snap.invulnTimer = invulnTimer;
+      snap.activeMode = activeMode;
+      snap.fxEnabled = saveData.fx;
+      snap.clouds = clouds;
+      snap.distantBombers = distantBombers;
+      snap.searchlights = searchlights;
+      snap.flakBursts = flakBursts;
+      snap.obstacles = obstacles;
+      snap.enemies = enemies;
+      snap.collectibles = collectibles;
+      snap.playerBullets = playerBullets;
+      snap.enemyBullets = enemyBullets;
+      snap.muzzleFlash = muzzleFlash;
+      snap.takeoff = takeoff;
+      snap.particles = particles;
+      snap.debris = enemyDebris;
+      snap.bgWar = bgWar;
+      scene3d.render(snap);
       draw3DOverlayHUD(shakeX, shakeY);
       return;
     }
@@ -5401,15 +8410,13 @@
     ctx.save();
     ctx.translate(shakeX, shakeY);
     drawSky();
+    drawDepartureAirfield2D();
     if (activeMode === "dogfight") {
       drawDogfightEntities();
     } else {
       drawObstacles();
       for (const b of playerBullets) {
-        ctx.fillStyle = "#ffe588";
-        ctx.fillRect(b.x - 9, b.y - 1.6, 18, 3.2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(b.x, b.y - 0.8, 7, 1.6);
+        drawStyledPlayerBullet2D(b);
       }
     }
     drawCollectibles();
@@ -5417,6 +8424,7 @@
     drawParticles();
     drawGround();
     drawWarplane();
+    drawTakeoffTelemetry2D();
     drawFloatingTexts();
     ctx.restore();
   }
@@ -5765,6 +8773,7 @@
   function toggleMute(e) {
     if (e && e.currentTarget) e.currentTarget.blur();
     saveData.muted = !saveData.muted;
+    if (saveData.muted) sfx.silenceEngineImmediate();
     persistSave();
     updateMuteUI();
   }
@@ -5834,6 +8843,16 @@
     keysDown.clear();
     resetTouchControls();
   });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) sfx.silenceEngineImmediate();
+  });
+  window.addEventListener(
+    "pointerdown",
+    () => {
+      if (!saveData.muted) sfx.ensureContext();
+    },
+    { passive: true }
+  );
 
   // Boot
   setupCanvasDPI();
