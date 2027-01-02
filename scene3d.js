@@ -2484,17 +2484,17 @@ class WarbirdScene3DEngine {
     this.renderer.setSize(W, H, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.22;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0x7c604c, 1340, 2100);
+    this.scene.fog = new THREE.Fog(0x7c604c, 1480, 2400);
 
     try {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
-      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
-      this.scene.environmentIntensity = 0.64;
+      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      this.scene.environmentIntensity = 0.14;
       pmrem.dispose();
     } catch (_) {
       // Optional metallic IBL fallback
@@ -2533,7 +2533,7 @@ class WarbirdScene3DEngine {
       this.composer.setPixelRatio(dpr);
       this.composer.setSize(W, H);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.42, 0.45, 0.80);
+      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.24, 0.35, 0.92);
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());
     } catch (_) {
@@ -2553,11 +2553,11 @@ class WarbirdScene3DEngine {
   }
 
   setupLights() {
-    // High-contrast 2.5D studio-grade WWII lighting: vibrant illumination + deep sculpted shadows + gleaming clearcoat rim
-    this.hemiLight = new THREE.HemisphereLight(0xfff0d4, 0x1b242c, 0.84);
+    // Rich, saturated 2.5D contrast: deep shadows + warm crisp sunlight + controlled specular rim (no washed-out grey)
+    this.hemiLight = new THREE.HemisphereLight(0xffe4bc, 0x12181d, 0.46);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff5e0, 2.68);
+    this.sunLight = new THREE.DirectionalLight(0xfff0d4, 1.85);
     this.sunLight.position.set(290, 500, 520);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(1536, 1536);
@@ -2570,28 +2570,28 @@ class WarbirdScene3DEngine {
     this.sunLight.shadow.bias = -0.00055;
     this.scene.add(this.sunLight);
 
-    // Crisp cool-silver rim light carving aircraft wings, canopies, and metallic contours
-    this.rimLight = new THREE.DirectionalLight(0x9ed4ff, 1.58);
+    // Subtle cool rim light carving aircraft edges cleanly without blowing out highlights
+    this.rimLight = new THREE.DirectionalLight(0x88c8ff, 0.88);
     this.rimLight.position.set(-440, 250, -240);
     this.scene.add(this.rimLight);
 
-    // Specular sky key fill from camera-upper angle to bring out glossy 2.5D lacquer varnish
-    this.skyFillLight = new THREE.DirectionalLight(0xe8f4ff, 0.84);
+    // Controlled upper specular fill so glossy clearcoat varnish gleams while keeping rich darks
+    this.skyFillLight = new THREE.DirectionalLight(0xdcecff, 0.34);
     this.skyFillLight.position.set(-120, 340, 460);
     this.scene.add(this.skyFillLight);
 
-    // Warm ground bounce fill for rich lower-fuselage readability
-    this.bounceLight = new THREE.DirectionalLight(0xd9a864, 0.44);
+    // Subtle warm ground bounce
+    this.bounceLight = new THREE.DirectionalLight(0xc29054, 0.22);
     this.bounceLight.position.set(40, -340, 140);
     this.scene.add(this.bounceLight);
 
-    this.fxPointLight = new THREE.PointLight(0xffa64d, 0, 700, 1.25);
+    this.fxPointLight = new THREE.PointLight(0xff9c42, 0, 620, 1.4);
     this.fxPointLight.position.set(0, 0, 85);
     this.scene.add(this.fxPointLight);
 
-    // Dedicated hero key light tracking the player warbird so colors & clearcoat stay luminous in every theater
-    this.playerKeyLight = new THREE.PointLight(0xfff6e2, 2.9, 320, 1.35);
-    this.playerKeyLight.position.set(-220, 40, 125);
+    // Balanced hero key light tracking the player Spitfire without clipping bright paint/stripes
+    this.playerKeyLight = new THREE.PointLight(0xfff0d4, 1.35, 230, 1.5);
+    this.playerKeyLight.position.set(-220, 40, 120);
     this.scene.add(this.playerKeyLight);
   }
 
@@ -6662,7 +6662,7 @@ class WarbirdScene3DEngine {
           map: this.glowSpriteTex,
           color: 0xffe27a,
           transparent: true,
-          opacity: 0.56,
+          opacity: 0.42,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         })
@@ -6705,7 +6705,7 @@ class WarbirdScene3DEngine {
       const coreMat = new THREE.MeshPhysicalMaterial({
         color: 0x5ec2f7,
         emissive: 0x164a70,
-        emissiveIntensity: 0.52,
+        emissiveIntensity: 0.34,
         roughness: 0.14,
         metalness: 0.24,
         clearcoat: 1.0,
@@ -6788,7 +6788,7 @@ class WarbirdScene3DEngine {
         map: this.glowSpriteTex,
         color: 0x5ec2f7,
         transparent: true,
-        opacity: 0.56,
+        opacity: 0.40,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
@@ -7674,41 +7674,41 @@ class WarbirdScene3DEngine {
     this.groundTopMat.needsUpdate = true;
 
     this.groundSideMat.color.set(stage.groundMain);
-    this.hemiLight.color.copy(rgbColor(stage.skyMid)).lerp(new THREE.Color(0xffffff), 0.44);
+    this.hemiLight.color.copy(rgbColor(stage.skyMid)).lerp(new THREE.Color(0xffffff), 0.12);
     this.hemiLight.groundColor.set(stage.groundMain);
-    this.beamMat.opacity = Math.max(0.18, (stage.searchlightAlpha || 0.14) * 1.45);
+    this.beamMat.opacity = Math.max(0.18, (stage.searchlightAlpha || 0.14) * 1.4);
 
-    // Stage-tuned high-contrast 2.5D lighting so even night & winter stages stay crisp, vivid, and glossy
+    // Stage-tuned balanced 2.5D lighting: vivid saturated colors + deep shadows (zero grey washout or clipping)
     if (stage.id === 2) {
-      this.sunLight.color.setHex(0xffe8c2);
-      this.sunLight.intensity = 2.48;
-      this.rimLight.color.setHex(0x88ccff);
-      this.rimLight.intensity = 1.78;
-      this.skyFillLight.intensity = 0.92;
+      this.sunLight.color.setHex(0xffdfa8);
+      this.sunLight.intensity = 1.72;
+      this.rimLight.color.setHex(0x6fb8ff);
+      this.rimLight.intensity = 1.05;
+      this.skyFillLight.intensity = 0.32;
     } else if (stage.id === 3) {
-      this.sunLight.color.setHex(0xfff1cc);
-      this.sunLight.intensity = 2.82;
-      this.rimLight.color.setHex(0xffe0a3);
-      this.rimLight.intensity = 1.48;
-      this.skyFillLight.intensity = 0.86;
+      this.sunLight.color.setHex(0xffebc2);
+      this.sunLight.intensity = 1.92;
+      this.rimLight.color.setHex(0xffcf82);
+      this.rimLight.intensity = 0.84;
+      this.skyFillLight.intensity = 0.34;
     } else if (stage.id === 4) {
-      this.sunLight.color.setHex(0xf2f8ff);
-      this.sunLight.intensity = 2.75;
-      this.rimLight.color.setHex(0x9ee0ff);
-      this.rimLight.intensity = 1.68;
-      this.skyFillLight.intensity = 0.94;
+      this.sunLight.color.setHex(0xe8f3ff);
+      this.sunLight.intensity = 1.82;
+      this.rimLight.color.setHex(0x7cc8ff);
+      this.rimLight.intensity = 0.96;
+      this.skyFillLight.intensity = 0.34;
     } else if (stage.id === 5) {
-      this.sunLight.color.setHex(0xffdfc0);
-      this.sunLight.intensity = 2.68;
-      this.rimLight.color.setHex(0xff9b6a);
-      this.rimLight.intensity = 1.66;
-      this.skyFillLight.intensity = 0.88;
+      this.sunLight.color.setHex(0xffcfa0);
+      this.sunLight.intensity = 1.84;
+      this.rimLight.color.setHex(0xff844d);
+      this.rimLight.intensity = 0.98;
+      this.skyFillLight.intensity = 0.32;
     } else {
-      this.sunLight.color.setHex(0xfff5e0);
-      this.sunLight.intensity = 2.68;
-      this.rimLight.color.setHex(0x9ed4ff);
-      this.rimLight.intensity = 1.58;
-      this.skyFillLight.intensity = 0.84;
+      this.sunLight.color.setHex(0xfff0d4);
+      this.sunLight.intensity = 1.85;
+      this.rimLight.color.setHex(0x88c8ff);
+      this.rimLight.intensity = 0.88;
+      this.skyFillLight.intensity = 0.34;
     }
 
     if (this.scene.fog) {
