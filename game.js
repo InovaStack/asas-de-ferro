@@ -584,11 +584,16 @@
     }
   }
 
-  // Web Audio Engine
+  // Web Audio Engine (with High-Fidelity Multi-Layer Merlin V12 Propeller Engine Synth)
   class SoundEngine {
     constructor() {
       this.ctx = null;
       this.noiseBuffer = null;
+      this.pinkNoiseBuffer = null;
+      this.masterComp = null;
+      this.masterGain = null;
+      this.engine = null;
+      this.engineInitialized = false;
     }
 
     ensureContext() {
@@ -597,13 +602,285 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
-        const len = this.ctx.sampleRate;
-        this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-        const data = this.noiseBuffer.getChannelData(0);
-        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+        // Warm master dynamics compressor so continuous engine never clips or masks combat SFX
+        this.masterComp = this.ctx.createDynamicsCompressor();
+        this.masterComp.threshold.value = -14;
+        this.masterComp.knee.value = 14;
+        this.masterComp.ratio.value = 3.8;
+        this.masterComp.attack.value = 0.008;
+        this.masterComp.release.value = 0.16;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.92;
+        this.masterComp.connect(this.masterGain);
+        this.masterGain.connect(this.ctx.destination);
+
+        // 1-second white noise buffer (explosions / impacts)
+        const sr = this.ctx.sampleRate;
+        this.noiseBuffer = this.ctx.createBuffer(1, sr, sr);
+        const wData = this.noiseBuffer.getChannelData(0);
+        for (let i = 0; i < sr; i++) wData[i] = Math.random() * 2 - 1;
+
+        // 3-second seamless Paul Kellet pink noise buffer (warm organic airflow & prop chop)
+        const pLen = sr * 3;
+        this.pinkNoiseBuffer = this.ctx.createBuffer(1, pLen, sr);
+        const pData = this.pinkNoiseBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < pLen; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          pData[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+          b6 = white * 0.115926;
+        }
+        // Crossfade last 2048 samples into first 2048 samples for zero-click seamless looping
+        const fadeN = Math.min(2048, Math.floor(pLen * 0.05));
+        for (let i = 0; i < fadeN; i++) {
+          const t = i / fadeN;
+          pData[pLen - fadeN + i] = pData[pLen - fadeN + i] * (1 - t) + pData[i] * t;
+        }
       }
       if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
       return this.ctx;
+    }
+
+    makeWarmDriveCurve(amount = 2.4) {
+      const n = 512;
+      const curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = Math.tanh(x * amount);
+      }
+      return curve;
+    }
+
+    ensureEngineRig() {
+      if (this.engineInitialized) return this.engine;
+      const ac = this.ensureContext();
+      if (!ac || ac.state === "suspended") return null;
+
+      const now = ac.currentTime;
+      const engineBus = ac.createGain();
+      engineBus.gain.setValueAtTime(1.0, now);
+
+      const engineMasterGain = ac.createGain();
+      engineMasterGain.gain.setValueAtTime(0.0001, now);
+
+      // Gentle master engine warmth EQ (tames harsh upper-mids so long flights never fatigue ears)
+      const masterTone = ac.createBiquadFilter();
+      masterTone.type = "lowpass";
+      masterTone.frequency.setValueAtTime(1450, now);
+      masterTone.Q.setValueAtTime(0.7, now);
+
+      engineBus.connect(masterTone);
+      masterTone.connect(engineMasterGain);
+      engineMasterGain.connect(this.masterComp || ac.destination);
+
+      // LAYER 1: Dual Detuned V12 Cylinder Firing Oscillators -> Warm Soft-Clip Exhaust Manifold
+      const v12OscA = ac.createOscillator();
+      const v12OscB = ac.createOscillator();
+      v12OscA.type = "sawtooth";
+      v12OscB.type = "sawtooth";
+      v12OscA.frequency.setValueAtTime(64, now);
+      v12OscB.frequency.setValueAtTime(64.5, now);
+
+      const v12PreGain = ac.createGain();
+      v12PreGain.gain.setValueAtTime(0.42, now);
+
+      const exhaustDrive = ac.createWaveShaper();
+      exhaustDrive.curve = this.makeWarmDriveCurve(2.35);
+      exhaustDrive.oversample = "2x";
+
+      const exhaustFilter = ac.createBiquadFilter();
+      exhaustFilter.type = "lowpass";
+      exhaustFilter.frequency.setValueAtTime(240, now);
+      exhaustFilter.Q.setValueAtTime(2.1, now);
+
+      const v12Gain = ac.createGain();
+      v12Gain.gain.setValueAtTime(0.32, now);
+
+      v12OscA.connect(v12PreGain);
+      v12OscB.connect(v12PreGain);
+      v12PreGain.connect(exhaustDrive);
+      exhaustDrive.connect(exhaustFilter);
+      exhaustFilter.connect(v12Gain);
+      v12Gain.connect(engineBus);
+
+      // LAYER 2: Deep Sub-Harmonic Engine Block Thrum (0.5x firing freq, boosted near ground)
+      const subOsc = ac.createOscillator();
+      subOsc.type = "triangle";
+      subOsc.frequency.setValueAtTime(32, now);
+      const subFilter = ac.createBiquadFilter();
+      subFilter.type = "lowpass";
+      subFilter.frequency.setValueAtTime(135, now);
+      const subGain = ac.createGain();
+      subGain.gain.setValueAtTime(0.36, now);
+      subOsc.connect(subFilter);
+      subFilter.connect(subGain);
+      subGain.connect(engineBus);
+
+      // LAYER 3: Rhythmic 3-Blade Propeller Chop (AM-Modulated Pink Noise)
+      const propNoise = ac.createBufferSource();
+      propNoise.buffer = this.pinkNoiseBuffer;
+      propNoise.loop = true;
+
+      const propFilter = ac.createBiquadFilter();
+      propFilter.type = "bandpass";
+      propFilter.frequency.setValueAtTime(320, now);
+      propFilter.Q.setValueAtTime(1.5, now);
+
+      const propAmp = ac.createGain();
+      propAmp.gain.setValueAtTime(0.28, now);
+
+      const propLfo = ac.createOscillator();
+      propLfo.type = "sine";
+      propLfo.frequency.setValueAtTime(16, now);
+      const propLfoDepth = ac.createGain();
+      propLfoDepth.gain.setValueAtTime(0.18, now);
+      propLfo.connect(propLfoDepth);
+      propLfoDepth.connect(propAmp.gain);
+
+      const propOutGain = ac.createGain();
+      propOutGain.gain.setValueAtTime(0.45, now);
+
+      propNoise.connect(propFilter);
+      propFilter.connect(propAmp);
+      propAmp.connect(propOutGain);
+      propOutGain.connect(engineBus);
+
+      // LAYER 4: Subtle Rolls-Royce Merlin Supercharger Harmonic Whine (blooms on takeoff & high altitude)
+      const scOsc = ac.createOscillator();
+      scOsc.type = "sine";
+      scOsc.frequency.setValueAtTime(280, now);
+      const scGain = ac.createGain();
+      scGain.gain.setValueAtTime(0.004, now);
+      scOsc.connect(scGain);
+      scGain.connect(engineBus);
+
+      // LAYER 5: Cockpit Slipstream & High-Altitude Air Rush (scales with altitude, speed & dive)
+      const windNoise = ac.createBufferSource();
+      windNoise.buffer = this.pinkNoiseBuffer;
+      windNoise.loop = true;
+
+      const windFilter = ac.createBiquadFilter();
+      windFilter.type = "bandpass";
+      windFilter.frequency.setValueAtTime(520, now);
+      windFilter.Q.setValueAtTime(0.85, now);
+
+      const windGain = ac.createGain();
+      windGain.gain.setValueAtTime(0.02, now);
+
+      windNoise.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(engineBus);
+
+      v12OscA.start(now);
+      v12OscB.start(now);
+      subOsc.start(now);
+      propNoise.start(now);
+      propLfo.start(now);
+      scOsc.start(now);
+      windNoise.start(now);
+
+      this.engine = {
+        engineBus,
+        engineMasterGain,
+        masterTone,
+        v12OscA,
+        v12OscB,
+        exhaustFilter,
+        v12Gain,
+        subOsc,
+        subGain,
+        propFilter,
+        propLfo,
+        propLfoDepth,
+        propOutGain,
+        scOsc,
+        scGain,
+        windFilter,
+        windGain,
+      };
+      this.engineInitialized = true;
+      return this.engine;
+    }
+
+    updateEngine(params) {
+      if (!params || !params.active || saveData.muted || document.hidden) {
+        if (this.engine && this.ctx) {
+          const now = this.ctx.currentTime;
+          this.engine.engineMasterGain.gain.setTargetAtTime(0.0001, now, 0.065);
+        }
+        return;
+      }
+
+      const rig = this.ensureEngineRig();
+      if (!rig || !this.ctx) return;
+
+      const now = this.ctx.currentTime;
+      const rpm = Math.max(0.12, Math.min(1.18, params.rpm || 0.55));
+      const throttle = Math.max(0.08, Math.min(1.1, params.throttle || 0.5));
+      const altitude = Math.max(0, Math.min(1, params.altitude || 0));
+      const speedNorm = Math.max(0, Math.min(1.15, params.speedNorm || 0.4));
+      const diveFactor = Math.max(0, Math.min(1, params.diveFactor || 0));
+      const sputter = params.sputter !== undefined ? params.sputter : 1.0;
+
+      // V12 fundamental firing frequency: ~54 Hz warm tarmac idle -> ~138 Hz cruise -> ~168 Hz peak takeoff/climb
+      const baseFreq = 46 + rpm * 108 + altitude * 9 + diveFactor * 14;
+      rig.v12OscA.frequency.setTargetAtTime(baseFreq, now, 0.055);
+      rig.v12OscB.frequency.setTargetAtTime(baseFreq * 1.0072, now, 0.055);
+      rig.subOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.06);
+
+      // Exhaust manifold tone opens crisply with throttle & climbs; deepens near ground (ground acoustic reflection)
+      const lowAltGroundBass = 1.0 - altitude * 0.55;
+      const exhaustCutoff = 165 + throttle * 310 + rpm * 130 + altitude * 95;
+      rig.exhaustFilter.frequency.setTargetAtTime(exhaustCutoff, now, 0.06);
+      rig.v12Gain.gain.setTargetAtTime((0.24 + throttle * 0.16) * sputter, now, 0.05);
+      rig.subGain.gain.setTargetAtTime((0.24 + lowAltGroundBass * 0.18 + throttle * 0.08) * sputter, now, 0.07);
+
+      // 3-blade propeller chop speed & acoustic bite (distinct runway spool-up thump -> smooth flight whirr)
+      const bladePassHz = 12.5 + rpm * 22.5 + diveFactor * 4.5;
+      rig.propLfo.frequency.setTargetAtTime(bladePassHz, now, 0.05);
+      const chopDepth = 0.24 - Math.min(0.11, rpm * 0.09);
+      rig.propLfoDepth.gain.setTargetAtTime(chopDepth, now, 0.07);
+      rig.propFilter.frequency.setTargetAtTime(220 + rpm * 360 + altitude * 140, now, 0.06);
+      rig.propOutGain.gain.setTargetAtTime((0.28 + throttle * 0.34) * sputter, now, 0.06);
+
+      // Subtle Merlin supercharger harmonic bloom during takeoff & high-altitude combat
+      rig.scOsc.frequency.setTargetAtTime(baseFreq * 3.15 + altitude * 75, now, 0.08);
+      const scLevel = (0.004 + Math.max(0, throttle - 0.45) * 0.022 + altitude * 0.014 + diveFactor * 0.012) * sputter;
+      rig.scGain.gain.setTargetAtTime(scLevel, now, 0.09);
+
+      // Slipstream & high-altitude air rush (crisper & airier higher up, swells in dives & fast flight)
+      rig.windFilter.frequency.setTargetAtTime(340 + speedNorm * 420 + altitude * 460 + diveFactor * 260, now, 0.08);
+      const windLevel = (0.018 + speedNorm * 0.12 + altitude * 0.13 + diveFactor * 0.11) * (0.4 + 0.6 * sputter);
+      rig.windGain.gain.setTargetAtTime(windLevel, now, 0.08);
+
+      // Master engine volume sits comfortably beneath gunfire & explosions while feeling powerful during takeoff
+      const targetMaster = (params.idle ? 0.11 : 0.145 + throttle * 0.078) * (0.35 + 0.65 * sputter);
+      rig.masterTone.frequency.setTargetAtTime(980 + throttle * 520 + altitude * 360, now, 0.08);
+      rig.engineMasterGain.gain.setTargetAtTime(targetMaster, now, 0.07);
+    }
+
+    duckEngineForExplosion() {
+      if (!this.engine || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const g = this.engine.engineBus.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(0.62, now + 0.04);
+      g.linearRampToValueAtTime(1.0, now + 0.48);
+    }
+
+    silenceEngineImmediate() {
+      if (!this.engine || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      this.engine.engineMasterGain.gain.setTargetAtTime(0.0001, now, 0.03);
     }
 
     playThrottle() {
@@ -709,7 +986,9 @@
     playExplosion() {
       const ac = this.ensureContext();
       if (!ac) return;
+      this.duckEngineForExplosion();
       const now = ac.currentTime;
+      const dest = this.masterComp || ac.destination;
       if (this.noiseBuffer) {
         const src = ac.createBufferSource();
         src.buffer = this.noiseBuffer;
@@ -722,7 +1001,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
         src.connect(lp);
         lp.connect(gain);
-        gain.connect(ac.destination);
+        gain.connect(dest);
         src.start(now);
         src.stop(now + 0.62);
       }
@@ -734,7 +1013,7 @@
       bGain.gain.setValueAtTime(0.24, now);
       bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
       boom.connect(bGain);
-      bGain.connect(ac.destination);
+      bGain.connect(dest);
       boom.start(now);
       boom.stop(now + 0.5);
     }
@@ -936,10 +1215,12 @@
     }));
 
     searchlights = [
-      { x: 140, angle: -0.36, dir: 1, speed: 0.42, width: 78 },
-      { x: 430, angle: 0.08, dir: -1, speed: 0.34, width: 72 },
-      { x: 720, angle: -0.14, dir: 1, speed: 0.38, width: 76 },
-      { x: 990, angle: 0.34, dir: -1, speed: 0.4, width: 80 },
+      { x: 110, angle: -0.42, dir: 1, speed: 0.46, width: 78 },
+      { x: 295, angle: 0.14, dir: -1, speed: 0.35, width: 72 },
+      { x: 485, angle: -0.18, dir: 1, speed: 0.41, width: 76 },
+      { x: 675, angle: 0.28, dir: -1, speed: 0.37, width: 74 },
+      { x: 865, angle: -0.26, dir: 1, speed: 0.44, width: 78 },
+      { x: 1030, angle: 0.38, dir: -1, speed: 0.39, width: 80 },
     ];
 
     initBackgroundWar();
@@ -3851,10 +4132,97 @@
     updateCollectibles(dt, 140);
   }
 
+  const engineAudioParams = {
+    active: false,
+    idle: false,
+    rpm: 0.2,
+    throttle: 0.16,
+    altitude: 0,
+    speedNorm: 0,
+    diveFactor: 0,
+    sputter: 1,
+  };
+
+  function updateEngineAudio() {
+    if (
+      saveData.muted ||
+      document.hidden ||
+      state === "menu" ||
+      state === "paused" ||
+      state === "gameover" ||
+      planeDestroyed
+    ) {
+      engineAudioParams.active = false;
+      sfx.updateEngine(engineAudioParams);
+      return;
+    }
+
+    const altitude = Math.max(0, Math.min(1, 1 - plane.y / PLAY_H));
+    engineAudioParams.active = true;
+    engineAudioParams.idle = false;
+    engineAudioParams.altitude = altitude;
+    engineAudioParams.sputter = 1.0;
+
+    if (state === "ready") {
+      // Warm Spitfire Merlin V12 tarmac idle waiting on runway
+      engineAudioParams.idle = true;
+      engineAudioParams.rpm = 0.19 + Math.sin(elapsed * 3.2) * 0.014;
+      engineAudioParams.throttle = 0.14 + Math.sin(elapsed * 2.1) * 0.012;
+      engineAudioParams.speedNorm = 0.03;
+      engineAudioParams.diveFactor = 0;
+    } else if (state === "takeoff") {
+      // Dramatic runway spool-up -> full-throttle liftoff climb -> smooth cruise settle
+      const t = takeoff.timer;
+      const rollEnd = 1.05;
+      const climbEnd = 2.0;
+      const cruiseSpeed = Math.max(180, getCurrentSpeed());
+      const spdNorm = Math.max(0, Math.min(1.05, takeoff.speed / cruiseSpeed));
+
+      if (t < rollEnd) {
+        const p = Math.min(1, t / rollEnd);
+        engineAudioParams.rpm = 0.22 + Math.pow(p, 0.85) * 0.74;
+        engineAudioParams.throttle = 0.28 + Math.pow(p, 0.65) * 0.72;
+      } else if (t < climbEnd) {
+        const p = Math.min(1, (t - rollEnd) / (climbEnd - rollEnd));
+        engineAudioParams.rpm = 0.96 + Math.sin(p * Math.PI) * 0.10;
+        engineAudioParams.throttle = 1.0;
+      } else {
+        const p = Math.min(1, (t - climbEnd) / Math.max(0.01, takeoff.duration - climbEnd));
+        engineAudioParams.rpm = 0.96 - p * 0.28;
+        engineAudioParams.throttle = 0.95 - p * 0.32;
+      }
+      engineAudioParams.speedNorm = spdNorm;
+      engineAudioParams.diveFactor = 0;
+    } else if (state === "dying") {
+      // Sputtering, stalling engine whining down while falling in flames
+      const fallProgress = Math.max(0, Math.min(1, plane.y / PLAY_H));
+      const cough = Math.sin(elapsed * 27) + Math.sin(elapsed * 43) * 0.5 > -0.15 ? 0.85 : 0.18;
+      engineAudioParams.rpm = Math.max(0.14, 0.58 - fallProgress * 0.38);
+      engineAudioParams.throttle = 0.25;
+      engineAudioParams.speedNorm = 0.65;
+      engineAudioParams.diveFactor = Math.min(1, Math.max(0, plane.vy / 420));
+      engineAudioParams.sputter = cough;
+    } else {
+      // Active Flight: varies continuously with stage cruise speed, altitude, climb torque & dive overspeed
+      const spdNorm = Math.max(0.32, Math.min(1.0, (getCurrentSpeed() - 140) / 225));
+      const climbLoad = Math.max(0, Math.min(0.42, -plane.vy / 340));
+      const diveFactor = Math.max(0, Math.min(0.85, plane.vy / 420));
+      const subtleWave = Math.sin(elapsed * 2.4) * 0.012;
+
+      engineAudioParams.rpm = 0.58 + spdNorm * 0.24 + climbLoad * 0.26 + altitude * 0.08 + subtleWave;
+      engineAudioParams.throttle = 0.52 + spdNorm * 0.20 + climbLoad * 0.34 - diveFactor * 0.14;
+      engineAudioParams.speedNorm = spdNorm + diveFactor * 0.18;
+      engineAudioParams.diveFactor = diveFactor;
+    }
+
+    sfx.updateEngine(engineAudioParams);
+  }
+
   function update(dt) {
     elapsed += dt;
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
     if (muzzleFlash.timer > 0) muzzleFlash.timer = Math.max(0, muzzleFlash.timer - dt);
+    updateEngineAudio();
 
     if (state === "menu") {
       // Animate dust motes and idle propeller on the 3D hangar tarmac
@@ -5477,150 +5845,215 @@
     ctx.save();
     ctx.translate(ox, 0);
 
-    // 1. Corrugated Steel Arch WWII Hangar ("HANGAR 01") behind departure pad
-    const hx = 18;
-    const hw = 196;
-    const hh = 84;
-    ctx.fillStyle = "#343b30";
+    // 1. Corrugated Olive-Steel Arch Hangar ("HANGAR 01") — Faithful to Reference
+    const hx = 14;
+    const hw = 212;
+    const hh = 94;
+    const archGrad = ctx.createLinearGradient(0, gy - hh, 0, gy);
+    archGrad.addColorStop(0, "#5c684d");
+    archGrad.addColorStop(0.55, "#424d37");
+    archGrad.addColorStop(1, "#2d3525");
+    ctx.fillStyle = archGrad;
     ctx.strokeStyle = "#181d15";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(hx, gy);
-    ctx.lineTo(hx, gy - hh * 0.45);
-    ctx.quadraticCurveTo(hx + hw * 0.5, gy - hh * 1.25, hx + hw, gy - hh * 0.45);
+    ctx.lineTo(hx, gy - hh * 0.44);
+    ctx.quadraticCurveTo(hx + hw * 0.5, gy - hh * 1.24, hx + hw, gy - hh * 0.44);
     ctx.lineTo(hx + hw, gy);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Corrugated steel arch ribs
-    ctx.strokeStyle = "rgba(18, 22, 16, 0.45)";
-    ctx.lineWidth = 1.5;
-    for (let rx = hx + 22; rx < hx + hw - 16; rx += 22) {
+    // Crisp corrugated flutes + draped camo net accent on roof right
+    ctx.strokeStyle = "rgba(18, 22, 14, 0.45)";
+    ctx.lineWidth = 1.6;
+    for (let rx = hx + 12; rx < hx + hw - 8; rx += 12) {
       ctx.beginPath();
       ctx.moveTo(rx, gy);
       ctx.lineTo(rx, gy - hh * 0.72);
       ctx.stroke();
     }
 
-    // Open hangar bay entrance with warm interior glow
-    const bayGrad = ctx.createLinearGradient(0, gy - 54, 0, gy);
-    bayGrad.addColorStop(0, "#141812");
-    bayGrad.addColorStop(1, "#2a271d");
+    // Recessed Open Hangar Bay with Warm Illuminated Workshop Interior
+    const bx = hx + 32;
+    const bw = hw - 64;
+    const bh = 54;
+    const bayGrad = ctx.createLinearGradient(0, gy - bh, 0, gy);
+    bayGrad.addColorStop(0, "#1d2018");
+    bayGrad.addColorStop(0.62, "#2f2c22");
+    bayGrad.addColorStop(0.68, "#7d6b4f");
+    bayGrad.addColorStop(1, "#9c8766");
     ctx.fillStyle = bayGrad;
-    ctx.fillRect(hx + 34, gy - 50, hw - 68, 50);
-    ctx.strokeStyle = "#5a6352";
+    ctx.fillRect(bx, gy - bh, bw, bh);
+    // Interior warm light glow + shelves & red drum silhouette
+    const intGlow = ctx.createRadialGradient(bx + bw * 0.5, gy - 20, 4, bx + bw * 0.5, gy - 20, 68);
+    intGlow.addColorStop(0, "rgba(255, 214, 130, 0.52)");
+    intGlow.addColorStop(1, "rgba(255, 190, 90, 0)");
+    ctx.fillStyle = intGlow;
+    ctx.fillRect(bx, gy - bh, bw, bh);
+    ctx.fillStyle = "#594129";
+    ctx.fillRect(bx + bw * 0.54, gy - 36, 36, 34);
+    ctx.fillStyle = "#9e2d24";
+    ctx.fillRect(bx + bw * 0.42, gy - 16, 10, 14);
+    // Dark steel bay frame
+    ctx.strokeStyle = "#20251c";
+    ctx.lineWidth = 3.2;
+    ctx.strokeRect(bx, gy - bh, bw, bh);
+
+    // Riveted Olive-Steel "HANGAR 01" Signboard + Twin Caged Sconce Lanterns
+    const sw = 88;
+    const sx = hx + hw * 0.5 - sw * 0.5;
+    const sy = gy - bh - 20;
+    ctx.fillStyle = "#464b3d";
+    ctx.fillRect(sx, sy, sw, 18);
+    ctx.strokeStyle = "#1e2219";
     ctx.lineWidth = 2;
-    ctx.strokeRect(hx + 34, gy - 50, hw - 68, 50);
-
-    // Warm overhead hangar lamp glow
-    const lampGrad = ctx.createRadialGradient(hx + hw * 0.5, gy - 44, 2, hx + hw * 0.5, gy - 44, 38);
-    lampGrad.addColorStop(0, "rgba(255, 226, 146, 0.65)");
-    lampGrad.addColorStop(1, "rgba(255, 196, 98, 0)");
-    ctx.fillStyle = lampGrad;
-    ctx.beginPath();
-    ctx.arc(hx + hw * 0.5, gy - 44, 38, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Stenciled "HANGAR 01" sign
-    ctx.fillStyle = "#e6d8ad";
-    ctx.font = "900 10px 'Segoe UI', sans-serif";
+    ctx.strokeRect(sx, sy, sw, 18);
+    ctx.fillStyle = "#f2ead2";
+    ctx.font = "900 11px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText("HANGAR 01", hx + hw * 0.5, gy - 57);
+    ctx.textBaseline = "middle";
+    ctx.fillText("HANGAR 01", hx + hw * 0.5, sy + 9.5);
 
-    // 2. WWII Control Tower with Observation Cab, Rotating Radar & Blinking Red Beacon
-    const tx = 252;
-    ctx.fillStyle = "#484e40";
-    ctx.strokeStyle = "#191d16";
+    [sx - 8, sx + sw + 8].forEach((lx) => {
+      const lg = ctx.createRadialGradient(lx, sy + 10, 1, lx, sy + 10, 18);
+      lg.addColorStop(0, "rgba(255, 232, 150, 0.85)");
+      lg.addColorStop(1, "rgba(255, 200, 90, 0)");
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(lx, sy + 10, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffe8a6";
+      ctx.fillRect(lx - 2.2, sy + 6, 4.4, 7);
+    });
+
+    // Ammo crates + Crimson Red & Olive Ribbed Steel Fuel Drums
+    ctx.fillStyle = "#4f5a38";
+    ctx.strokeStyle = "#1b2016";
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(hx + 8, gy - 11, 14, 11);
+    ctx.strokeRect(hx + 8, gy - 11, 14, 11);
+    ctx.fillRect(hx + hw - 26, gy - 11, 18, 11);
+    ctx.strokeRect(hx + hw - 26, gy - 11, 18, 11);
+    ctx.fillRect(hx + hw + 2, gy - 18, 14, 18);
+    ctx.strokeRect(hx + hw + 2, gy - 18, 14, 18);
+    ctx.fillStyle = "#b82e26";
+    ctx.fillRect(hx + hw + 18, gy - 19, 12, 19);
+    ctx.strokeRect(hx + hw + 18, gy - 19, 12, 19);
+    ctx.fillStyle = "#4a5438";
+    ctx.fillRect(hx + hw + 33, gy - 19, 12, 19);
+    ctx.strokeRect(hx + hw + 33, gy - 19, 12, 19);
+
+    // 2. Heavy X-Braced Armored WWII Control Tower + Blue Glass Cab + Side Catwalk
+    const tx = 296;
+    const tw = 52;
+    const th = 112;
+    ctx.fillStyle = "#565a52";
+    ctx.strokeStyle = "#1e221b";
     ctx.lineWidth = 2;
-    ctx.fillRect(tx, gy - 96, 46, 96);
-    ctx.strokeRect(tx, gy - 96, 46, 96);
+    ctx.fillRect(tx, gy - th, tw, th);
+    ctx.strokeRect(tx, gy - th, tw, th);
 
-    // Checkered tactical warning stripe under observation deck
-    for (let i = 0; i < 6; i++) {
-      ctx.fillStyle = i % 2 === 0 ? "#d9a83c" : "#1f231b";
-      ctx.fillRect(tx - 4 + i * 9, gy - 103, 9, 7);
+    // 3 Recessed X-Braced Steel Bays
+    for (let r = 0; r < 3; r++) {
+      const by = gy - th + 6 + r * 35;
+      ctx.strokeStyle = "#2b2f28";
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(tx + 5, by, tw - 10, 30);
+      ctx.beginPath();
+      ctx.moveTo(tx + 6, by + 1);
+      ctx.lineTo(tx + tw - 6, by + 29);
+      ctx.moveTo(tx + tw - 6, by + 1);
+      ctx.lineTo(tx + 6, by + 29);
+      ctx.stroke();
     }
 
-    // Observation glass cab
-    ctx.fillStyle = "#76b4c8";
+    // Golden-Olive Cantilever Collar
+    ctx.fillStyle = "#b09446";
+    ctx.fillRect(tx - 5, gy - th - 10, tw + 10, 10);
+    ctx.strokeRect(tx - 5, gy - th - 10, tw + 10, 10);
+
+    // Angled Tinted Blue-Steel Observation Glass Cab + Mullions + Roof + Side Catwalk
+    ctx.fillStyle = "#2c6082";
     ctx.beginPath();
-    ctx.moveTo(tx - 8, gy - 122);
-    ctx.lineTo(tx + 54, gy - 122);
-    ctx.lineTo(tx + 49, gy - 103);
-    ctx.lineTo(tx - 3, gy - 103);
+    ctx.moveTo(tx - 10, gy - th - 32);
+    ctx.lineTo(tx + tw + 10, gy - th - 32);
+    ctx.lineTo(tx + tw + 4, gy - th - 10);
+    ctx.lineTo(tx - 4, gy - th - 10);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    // Glass frame mullions + roof slab
-    ctx.strokeStyle = "#20251c";
+    ctx.fillStyle = "#3b4434";
+    ctx.fillRect(tx - 13, gy - th - 39, tw + 26, 7);
+    ctx.strokeRect(tx - 13, gy - th - 39, tw + 26, 7);
+    // Side Catwalk Bridge
+    ctx.fillStyle = "#2a3026";
+    ctx.fillRect(tx + tw + 6, gy - th - 20, 62, 5);
+    ctx.strokeStyle = "#6e7466";
     ctx.lineWidth = 1.6;
-    [tx + 6, tx + 23, tx + 40].forEach((mx) => {
-      ctx.beginPath();
-      ctx.moveTo(mx, gy - 122);
-      ctx.lineTo(mx, gy - 103);
-      ctx.stroke();
-    });
-    ctx.fillStyle = "#363b30";
-    ctx.fillRect(tx - 11, gy - 127, 68, 6);
-    ctx.strokeRect(tx - 11, gy - 127, 68, 6);
+    ctx.strokeRect(tx + tw + 6, gy - th - 31, 62, 11);
 
-    // Spinning radar mast & blinking red aviation beacon
-    const radarW = 11 * Math.abs(Math.cos(elapsed * 2.6)) + 3;
+    // Spinning Radar + Blinking Red Beacon
+    const radarW = 13 * Math.abs(Math.cos(elapsed * 2.6)) + 3;
     ctx.strokeStyle = "#1b1f18";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(tx + 23, gy - 127);
-    ctx.lineTo(tx + 23, gy - 144);
+    ctx.moveTo(tx + tw * 0.5, gy - th - 39);
+    ctx.lineTo(tx + tw * 0.5, gy - th - 58);
     ctx.stroke();
-    ctx.fillStyle = "#aeb8a8";
-    ctx.fillRect(tx + 23 - radarW, gy - 146, radarW * 2, 5);
+    ctx.fillStyle = "#c2cab8";
+    ctx.fillRect(tx + tw * 0.5 - radarW, gy - th - 60, radarW * 2, 5);
     const beaconOn = Math.sin(elapsed * 6.5) > -0.1;
     if (beaconOn) {
       ctx.fillStyle = "rgba(255, 68, 52, 0.35)";
       ctx.beginPath();
-      ctx.arc(tx + 44, gy - 134, 10, 0, Math.PI * 2);
+      ctx.arc(tx + tw + 4, gy - th - 45, 10, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.fillStyle = beaconOn ? "#ff4e3d" : "#661b16";
     ctx.beginPath();
-    ctx.arc(tx + 44, gy - 134, 3.2, 0, Math.PI * 2);
+    ctx.arc(tx + tw + 4, gy - th - 45, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3. Animated Fluttering Orange-White Windsock on Pole
-    const wx = 342;
-    ctx.strokeStyle = "#30352c";
+    // Sculpted 2-Tier Sandbag Bunker Piles at Tower Base & Right Verge
+    ctx.fillStyle = "#baa06e";
+    ctx.strokeStyle = "#4d3e24";
+    ctx.lineWidth = 1.1;
+    for (let b = 0; b < 4; b++) {
+      ctx.beginPath();
+      ctx.ellipse(tx + 6 + b * 13, gy - 4, 8, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    for (let b = 0; b < 3; b++) {
+      ctx.beginPath();
+      ctx.ellipse(tx + 12 + b * 13, gy - 9.5, 7.5, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 3. Animated Fluttering Orange-White Windsock
+    const wx = 408;
+    ctx.strokeStyle = "#2b3027";
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(wx, gy);
-    ctx.lineTo(wx, gy - 54);
+    ctx.lineTo(wx, gy - 58);
     ctx.stroke();
     const wave = Math.sin(elapsed * 8.5) * 3.5;
     for (let s = 0; s < 4; s++) {
-      ctx.fillStyle = s % 2 === 0 ? "#e86428" : "#f2efe4";
+      ctx.fillStyle = s % 2 === 0 ? "#e85a22" : "#f2efe4";
       ctx.beginPath();
-      ctx.moveTo(wx + 2 + s * 6, gy - 53 + s * 0.5 + wave * (s * 0.2));
-      ctx.lineTo(wx + 8 + s * 6, gy - 52 + s * 0.7 + wave * ((s + 1) * 0.25));
-      ctx.lineTo(wx + 8 + s * 6, gy - 44 - s * 0.7 + wave * ((s + 1) * 0.25));
-      ctx.lineTo(wx + 2 + s * 6, gy - 43 - s * 0.5 + wave * (s * 0.2));
+      ctx.moveTo(wx + 2 + s * 6, gy - 57 + s * 0.5 + wave * (s * 0.2));
+      ctx.lineTo(wx + 8 + s * 6, gy - 56 + s * 0.7 + wave * ((s + 1) * 0.25));
+      ctx.lineTo(wx + 8 + s * 6, gy - 48 - s * 0.7 + wave * ((s + 1) * 0.25));
+      ctx.lineTo(wx + 2 + s * 6, gy - 47 - s * 0.5 + wave * (s * 0.2));
       ctx.closePath();
       ctx.fill();
     }
 
-    // 4. Fuel Drums & Sandbag Blast Wall
-    ctx.fillStyle = "#9c3428";
-    ctx.fillRect(218, gy - 16, 10, 16);
-    ctx.fillStyle = "#48543a";
-    ctx.fillRect(230, gy - 16, 10, 16);
-    ctx.fillStyle = "#9c875e";
-    for (let b = 0; b < 5; b++) {
-      ctx.beginPath();
-      ctx.ellipse(374 + b * 12, gy - 5, 7, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 5. Runway Threshold "09", Piano Keys & Glowing Edge Lights along the Tarmac
+    // 4. Runway Threshold "09", Zebra Stripes & Glowing Amber Marker Cones
     ctx.fillStyle = "#2b3029";
     ctx.fillRect(-10, gy, 1180, 34);
     ctx.fillStyle = "rgba(242, 236, 214, 0.85)";
@@ -5633,16 +6066,17 @@
     for (let dx = 160; dx < 1140; dx += 64) {
       ctx.fillRect(dx, gy + 15, 32, 3.5);
     }
-    // Pulsing runway edge lights
-    for (let lx = 48; lx < 1120; lx += 96) {
-      const pulse = 0.65 + 0.35 * Math.sin(elapsed * 6 - lx * 0.02);
-      ctx.fillStyle = `rgba(255, 224, 128, ${0.28 * pulse})`;
+    for (let lx = 42; lx < 1120; lx += 140) {
+      const pulse = 0.65 + 0.35 * Math.sin(elapsed * 5.2 - lx * 0.02);
+      ctx.fillStyle = `rgba(255, 224, 128, ${0.34 * pulse})`;
       ctx.beginPath();
-      ctx.arc(lx, gy + 2, 7, 0, Math.PI * 2);
+      ctx.arc(lx, gy + 4, 10, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = lx < 180 ? "#5cff8e" : "#ffe694";
+      ctx.fillStyle = "#d99b2e";
+      ctx.fillRect(lx - 3.5, gy + 4, 7, 6);
+      ctx.fillStyle = "#fff0b3";
       ctx.beginPath();
-      ctx.arc(lx, gy + 2, 2.5, 0, Math.PI * 2);
+      ctx.arc(lx, gy + 3, 2.8, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -8339,6 +8773,7 @@
   function toggleMute(e) {
     if (e && e.currentTarget) e.currentTarget.blur();
     saveData.muted = !saveData.muted;
+    if (saveData.muted) sfx.silenceEngineImmediate();
     persistSave();
     updateMuteUI();
   }
@@ -8408,6 +8843,16 @@
     keysDown.clear();
     resetTouchControls();
   });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) sfx.silenceEngineImmediate();
+  });
+  window.addEventListener(
+    "pointerdown",
+    () => {
+      if (!saveData.muted) sfx.ensureContext();
+    },
+    { passive: true }
+  );
 
   // Boot
   setupCanvasDPI();

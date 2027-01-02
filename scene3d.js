@@ -27,7 +27,23 @@ function rgbColor(arr) {
   return new THREE.Color(arr[0] / 255, arr[1] / 255, arr[2] / 255);
 }
 
-function createSkyTexture(top, mid, low) {
+function disposeGroupChildren(group) {
+  while (group.children.length > 0) {
+    const child = group.children[0];
+    group.remove(child);
+    child.traverse((obj) => {
+      if (obj.geometry && !obj.userData?.sharedGeo) obj.geometry.dispose();
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (m && !m.userData?.sharedMat) m.dispose();
+        }
+      }
+    });
+  }
+}
+
+function createSkyTexture(top, mid, low, stageId = 1) {
   const c = document.createElement("canvas");
   c.width = 1024;
   c.height = 512;
@@ -35,42 +51,147 @@ function createSkyTexture(top, mid, low) {
 
   const grad = g.createLinearGradient(0, 0, 0, 512);
   grad.addColorStop(0, `rgb(${top[0]}, ${top[1]}, ${top[2]})`);
-  grad.addColorStop(0.54, `rgb(${mid[0]}, ${mid[1]}, ${mid[2]})`);
+  grad.addColorStop(0.52, `rgb(${mid[0]}, ${mid[1]}, ${mid[2]})`);
   grad.addColorStop(1, `rgb(${low[0]}, ${low[1]}, ${low[2]})`);
   g.fillStyle = grad;
   g.fillRect(0, 0, 1024, 512);
 
-  // Golden atmospheric sun glow near distant horizon
-  const sunGlow = g.createRadialGradient(840, 420, 14, 840, 420, 420);
-  sunGlow.addColorStop(0, "rgba(255, 232, 175, 0.72)");
-  sunGlow.addColorStop(0.32, "rgba(255, 192, 118, 0.36)");
-  sunGlow.addColorStop(1, "rgba(255, 160, 90, 0)");
-  g.fillStyle = sunGlow;
-  g.fillRect(0, 0, 1024, 512);
+  // Stage-bespoke celestial body, twilight horizon glow & volumetric sky banks
+  if (stageId === 2) {
+    // Stage 2: UK Night Blitz — crisp luminous silver full moon + starry upper sky + London amber fire horizon
+    for (let s = 0; s < 55; s++) {
+      const sx = (s * 191 + 43) % 1024;
+      const sy = 14 + ((s * 67) % 170);
+      g.fillStyle = `rgba(225, 240, 255, ${0.28 + (s % 4) * 0.16})`;
+      g.fillRect(sx, sy, s % 3 === 0 ? 2 : 1.5, s % 3 === 0 ? 2 : 1.5);
+    }
+    const moonHalo = g.createRadialGradient(820, 138, 12, 820, 138, 190);
+    moonHalo.addColorStop(0, "rgba(225, 242, 255, 0.72)");
+    moonHalo.addColorStop(0.32, "rgba(128, 174, 232, 0.28)");
+    moonHalo.addColorStop(1, "rgba(70, 110, 170, 0)");
+    g.fillStyle = moonHalo;
+    g.fillRect(0, 0, 1024, 512);
 
-  // Painted volumetric-look distant sky clouds (sunlit cream tops + slate bottoms)
-  for (let i = 0; i < 34; i++) {
-    const cx = (i * 173 + 60) % 1024;
-    const cy = 65 + ((i * 89) % 270);
-    const rw = 85 + (i % 5) * 34;
-    const rh = 24 + (i % 4) * 10;
-
-    // Cloud shadow underbelly
-    const darkC = g.createRadialGradient(cx, cy + 8, 4, cx, cy + 8, rw * 0.7);
-    darkC.addColorStop(0, "rgba(62, 68, 82, 0.24)");
-    darkC.addColorStop(1, "rgba(62, 68, 82, 0)");
-    g.fillStyle = darkC;
+    g.fillStyle = "#f0f7ff";
     g.beginPath();
-    g.ellipse(cx, cy + 8, rw * 0.75, rh * 0.7, 0, 0, Math.PI * 2);
+    g.arc(820, 138, 22, 0, Math.PI * 2);
     g.fill();
 
-    // Sunlit cloud crown
-    const lightC = g.createRadialGradient(cx - 10, cy - 4, 4, cx, cy, rw * 0.65);
-    lightC.addColorStop(0, "rgba(255, 236, 204, 0.34)");
-    lightC.addColorStop(1, "rgba(255, 224, 185, 0)");
+    // Distant Blitz city horizon fireglow
+    const blitzGlow = g.createLinearGradient(0, 390, 0, 512);
+    blitzGlow.addColorStop(0, "rgba(255, 110, 42, 0)");
+    blitzGlow.addColorStop(1, "rgba(220, 88, 32, 0.26)");
+    g.fillStyle = blitzGlow;
+    g.fillRect(0, 390, 1024, 122);
+  } else if (stageId === 3) {
+    // Stage 3: Egypt Sahara — blazing golden sun disk + warm copper crepuscular rays
+    const sunGlow = g.createRadialGradient(815, 360, 16, 815, 360, 430);
+    sunGlow.addColorStop(0, "rgba(255, 244, 195, 0.88)");
+    sunGlow.addColorStop(0.22, "rgba(255, 194, 92, 0.45)");
+    sunGlow.addColorStop(1, "rgba(235, 120, 42, 0)");
+    g.fillStyle = sunGlow;
+    g.fillRect(0, 0, 1024, 512);
+
+    g.fillStyle = "rgba(255, 249, 220, 0.92)";
+    g.beginPath();
+    g.arc(815, 360, 28, 0, Math.PI * 2);
+    g.fill();
+  } else if (stageId === 4) {
+    // Stage 4: Stalingrad Winter — crisp pale Arctic sun + fiery industrial horizon glow
+    const coldSun = g.createRadialGradient(810, 250, 12, 810, 250, 260);
+    coldSun.addColorStop(0, "rgba(235, 248, 255, 0.72)");
+    coldSun.addColorStop(0.35, "rgba(150, 194, 232, 0.26)");
+    coldSun.addColorStop(1, "rgba(110, 145, 185, 0)");
+    g.fillStyle = coldSun;
+    g.fillRect(0, 0, 1024, 512);
+
+    const emberH = g.createLinearGradient(0, 385, 0, 512);
+    emberH.addColorStop(0, "rgba(255, 118, 54, 0)");
+    emberH.addColorStop(1, "rgba(225, 96, 44, 0.34)");
+    g.fillStyle = emberH;
+    g.fillRect(0, 385, 1024, 127);
+  } else if (stageId === 5) {
+    // Stage 5: Berlin Final Storm — dramatic crimson-amber firestorm twilight + lightning-lit storm clouds
+    const fireH = g.createRadialGradient(740, 470, 24, 740, 470, 520);
+    fireH.addColorStop(0, "rgba(255, 152, 68, 0.68)");
+    fireH.addColorStop(0.38, "rgba(205, 58, 44, 0.36)");
+    fireH.addColorStop(1, "rgba(95, 22, 42, 0)");
+    g.fillStyle = fireH;
+    g.fillRect(0, 0, 1024, 512);
+  } else {
+    // Stage 1: France Normandy & Paris — rich golden-hour sun + subtle diagonal god-rays
+    const sunGlow = g.createRadialGradient(835, 395, 16, 835, 395, 430);
+    sunGlow.addColorStop(0, "rgba(255, 242, 188, 0.85)");
+    sunGlow.addColorStop(0.28, "rgba(255, 192, 108, 0.38)");
+    sunGlow.addColorStop(1, "rgba(255, 148, 76, 0)");
+    g.fillStyle = sunGlow;
+    g.fillRect(0, 0, 1024, 512);
+
+    g.fillStyle = "rgba(255, 248, 218, 0.86)";
+    g.beginPath();
+    g.arc(835, 395, 24, 0, Math.PI * 2);
+    g.fill();
+
+    // Soft crepuscular sunbeams fanning across the sky
+    g.save();
+    g.translate(835, 395);
+    for (let r = 0; r < 5; r++) {
+      g.save();
+      g.rotate(-2.75 + r * 0.28);
+      const ray = g.createLinearGradient(0, 0, 680, 0);
+      ray.addColorStop(0, "rgba(255, 232, 170, 0.14)");
+      ray.addColorStop(1, "rgba(255, 220, 150, 0)");
+      g.fillStyle = ray;
+      g.beginPath();
+      g.moveTo(0, -10);
+      g.lineTo(680, -54);
+      g.lineTo(680, 54);
+      g.lineTo(0, 10);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+    g.restore();
+  }
+
+  // Painted layered distant volumetric cloud strata (color-graded per theater)
+  const cloudLightRgba =
+    stageId === 2
+      ? "rgba(150, 184, 228, 0.26)"
+      : stageId === 3
+        ? "rgba(255, 222, 168, 0.34)"
+        : stageId === 4
+          ? "rgba(220, 236, 250, 0.34)"
+          : stageId === 5
+            ? "rgba(255, 146, 98, 0.28)"
+            : "rgba(255, 238, 202, 0.38)";
+  const cloudDarkRgba =
+    stageId === 2
+      ? "rgba(16, 24, 42, 0.34)"
+      : stageId === 5
+        ? "rgba(38, 16, 28, 0.38)"
+        : "rgba(48, 56, 72, 0.26)";
+
+  for (let i = 0; i < 36; i++) {
+    const cx = (i * 173 + 60) % 1024;
+    const cy = 62 + ((i * 89) % 276);
+    const rw = 88 + (i % 5) * 34;
+    const rh = 24 + (i % 4) * 10;
+
+    const darkC = g.createRadialGradient(cx, cy + 9, 4, cx, cy + 9, rw * 0.72);
+    darkC.addColorStop(0, cloudDarkRgba);
+    darkC.addColorStop(1, "rgba(0, 0, 0, 0)");
+    g.fillStyle = darkC;
+    g.beginPath();
+    g.ellipse(cx, cy + 9, rw * 0.76, rh * 0.72, 0, 0, Math.PI * 2);
+    g.fill();
+
+    const lightC = g.createRadialGradient(cx - 10, cy - 4, 4, cx, cy, rw * 0.66);
+    lightC.addColorStop(0, cloudLightRgba);
+    lightC.addColorStop(1, "rgba(255, 255, 255, 0)");
     g.fillStyle = lightC;
     g.beginPath();
-    g.ellipse(cx, cy - 2, rw * 0.65, rh * 0.65, 0, 0, Math.PI * 2);
+    g.ellipse(cx, cy - 2, rw * 0.66, rh * 0.66, 0, 0, Math.PI * 2);
     g.fill();
   }
 
@@ -94,79 +215,134 @@ function createCountrysidePBRTextures(stage) {
   const style = stage.defenseStyle || "bunker";
   const baseHex =
     style === "desert"
-      ? "#9c7b4a"
+      ? "#b58b4e"
       : style === "winter"
-        ? "#b4c0cc"
-        : style === "flak"
-          ? "#38342e"
-          : "#465836";
+        ? "#c6d4e2"
+        : style === "blitz"
+          ? "#2c343d"
+          : style === "flak"
+            ? "#362b29"
+            : "#445c32";
   const fieldA =
     style === "desert"
-      ? "#b5915b"
+      ? "#cf9f5d"
       : style === "winter"
-        ? "#d4e0eb"
-        : style === "flak"
-          ? "#4a4338"
-          : "#566a3d";
+        ? "#e2edf7"
+        : style === "blitz"
+          ? "#38424d"
+          : style === "flak"
+            ? "#4a3b34"
+            : "#58743c";
   const fieldB =
     style === "desert"
-      ? "#806238"
+      ? "#8c6533"
       : style === "winter"
-        ? "#7b8896"
-        : style === "flak"
-          ? "#2a2824"
-          : "#354529";
+        ? "#8396a8"
+        : style === "blitz"
+          ? "#222930"
+          : style === "flak"
+            ? "#262120"
+            : "#344825";
   const hedge =
     style === "desert"
-      ? "#634c2c"
+      ? "#6e4e24"
       : style === "winter"
-        ? "#4d5966"
-        : "#24311c";
+        ? "#4d6175"
+        : style === "flak"
+          ? "#1c1716"
+          : "#213017";
 
   g.fillStyle = baseHex;
   g.fillRect(0, 0, 512, 512);
   bg.fillStyle = "#7c7c7c";
   bg.fillRect(0, 0, 512, 512);
 
-  // Patchwork WWII fields & dirt roads
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 4; col++) {
-      const x = col * 128;
-      const y = row * 128;
-      g.fillStyle = (row + col) % 2 === 0 ? fieldA : fieldB;
-      g.fillRect(x + 6, y + 6, 116, 116);
-
-      // Furrows / plowed lines
-      g.strokeStyle = "rgba(0,0,0,0.08)";
-      g.lineWidth = 2;
-      bg.strokeStyle = "#929292";
-      bg.lineWidth = 2;
-      const horiz = (row + col) % 2 === 0;
-      for (let k = 14; k < 114; k += 12) {
-        g.beginPath();
-        bg.beginPath();
-        if (horiz) {
-          g.moveTo(x + 8, y + k);
-          g.lineTo(x + 120, y + k);
-          bg.moveTo(x + 8, y + k);
-          bg.lineTo(x + 120, y + k);
-        } else {
-          g.moveTo(x + k, y + 8);
-          g.lineTo(x + k, y + 120);
-          bg.moveTo(x + k, y + 8);
-          bg.lineTo(x + k, y + 120);
-        }
-        g.stroke();
-        bg.stroke();
+  if (style === "desert") {
+    // Sculpted Sahara wind-carved sand dunes with sunlit crests & deep ochre troughs
+    for (let y = 0; y < 512; y += 32) {
+      const dg = g.createLinearGradient(0, y, 0, y + 32);
+      dg.addColorStop(0, "#e0b572");
+      dg.addColorStop(0.45, "#b88948");
+      dg.addColorStop(1, "#7d5929");
+      g.fillStyle = dg;
+      g.beginPath();
+      g.moveTo(0, y + 10);
+      for (let x = 0; x <= 512; x += 64) {
+        g.quadraticCurveTo(x + 32, y - 6 + Math.sin(y * 0.08 + x * 0.02) * 10, x + 64, y + 10);
       }
+      g.lineTo(512, y + 36);
+      g.lineTo(0, y + 36);
+      g.closePath();
+      g.fill();
 
-      // Hedgerow borders
-      g.strokeStyle = hedge;
-      g.lineWidth = 8;
-      g.strokeRect(x + 2, y + 2, 124, 124);
-      bg.strokeStyle = "#cfcfcf";
-      bg.lineWidth = 7;
-      bg.strokeRect(x + 2, y + 2, 124, 124);
+      bg.strokeStyle = "#d8d8d8";
+      bg.lineWidth = 6;
+      bg.beginPath();
+      bg.moveTo(0, y + 8);
+      bg.lineTo(512, y + 8);
+      bg.stroke();
+    }
+  } else {
+    // Crisp high-contrast patchwork WWII fields / snowdrifts / urban blocks + winding country road
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 4; col++) {
+        const x = col * 128;
+        const y = row * 128;
+        g.fillStyle = (row + col) % 2 === 0 ? fieldA : fieldB;
+        g.fillRect(x + 6, y + 6, 116, 116);
+
+        // Furrows / plowed lines / snow wind streaks
+        g.strokeStyle = style === "winter" ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.12)";
+        g.lineWidth = 2;
+        bg.strokeStyle = "#9e9e9e";
+        bg.lineWidth = 2.2;
+        const horiz = (row + col) % 2 === 0;
+        for (let k = 14; k < 114; k += 12) {
+          g.beginPath();
+          bg.beginPath();
+          if (horiz) {
+            g.moveTo(x + 8, y + k);
+            g.lineTo(x + 120, y + k);
+            bg.moveTo(x + 8, y + k);
+            bg.lineTo(x + 120, y + k);
+          } else {
+            g.moveTo(x + k, y + 8);
+            g.lineTo(x + k, y + 120);
+            bg.moveTo(x + k, y + 8);
+            bg.lineTo(x + k, y + 120);
+          }
+          g.stroke();
+          bg.stroke();
+        }
+
+        // Hedgerow / road borders
+        g.strokeStyle = hedge;
+        g.lineWidth = 8;
+        g.strokeRect(x + 2, y + 2, 124, 124);
+        bg.strokeStyle = "#d8d8d8";
+        bg.lineWidth = 7;
+        bg.strokeRect(x + 2, y + 2, 124, 124);
+      }
+    }
+
+    // Winding tactical supply road ribbon cutting across countryside
+    g.strokeStyle = style === "winter" ? "#728294" : style === "flak" ? "#544741" : "#a38d65";
+    g.lineWidth = 14;
+    g.beginPath();
+    g.moveTo(0, 260);
+    g.bezierCurveTo(150, 200, 340, 320, 512, 260);
+    g.stroke();
+  }
+
+  // Stage 5 glowing embers & warm street lights in Berlin / Blitz
+  if (style === "flak" || style === "blitz") {
+    for (let e = 0; e < 26; e++) {
+      const ex = (e * 137 + 30) % 512;
+      const ey = (e * 223 + 40) % 512;
+      g.fillStyle = style === "flak" ? "rgba(255, 134, 48, 0.52)" : "rgba(255, 204, 102, 0.36)";
+      g.beginPath();
+      g.arc(ex, ey, 4 + (e % 4) * 2, 0, Math.PI * 2);
+      g.fill();
     }
   }
 
@@ -174,7 +350,7 @@ function createCountrysidePBRTextures(stage) {
   for (let i = 0; i < 900; i++) {
     const px = (i * 197) % 512;
     const py = (i * 313) % 512;
-    g.fillStyle = i % 3 === 0 ? "rgba(255,245,210,0.06)" : "rgba(18,22,14,0.1)";
+    g.fillStyle = i % 3 === 0 ? "rgba(255,245,210,0.08)" : "rgba(14,18,12,0.12)";
     g.fillRect(px, py, 3, 3);
   }
 
@@ -199,17 +375,17 @@ function createWaterBumpTexture() {
   const g = c.getContext("2d");
   g.fillStyle = "#808080";
   g.fillRect(0, 0, 256, 256);
-  for (let y = 0; y < 256; y += 6) {
-    for (let x = 0; x < 256; x += 24) {
-      const shade = 110 + Math.floor(36 * Math.sin((x + y * 2) * 0.14));
+  for (let y = 0; y < 256; y += 5) {
+    for (let x = 0; x < 256; x += 20) {
+      const shade = 104 + Math.floor(46 * Math.sin((x + y * 2.2) * 0.15));
       g.fillStyle = `rgb(${shade},${shade},${shade})`;
-      g.fillRect(x, y, 18, 3);
+      g.fillRect(x, y, 16, 3);
     }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(14, 2);
+  tex.repeat.set(16, 2);
   return tex;
 }
 
@@ -218,17 +394,41 @@ function createCityBuildingTexture() {
   c.width = 256;
   c.height = 256;
   const g = c.getContext("2d");
-  g.fillStyle = "#484542";
+
+  // European sculpted stone facade with vertical pilasters & mansard cornice
+  const fg = g.createLinearGradient(0, 0, 0, 256);
+  fg.addColorStop(0, "#5c564f");
+  fg.addColorStop(0.55, "#45413c");
+  fg.addColorStop(1, "#2b2927");
+  g.fillStyle = fg;
   g.fillRect(0, 0, 256, 256);
-  // Roof band
-  g.fillStyle = "#6e473b";
+
+  // Sloped mansard roof + copper cornice
+  g.fillStyle = "#6e4638";
   g.fillRect(0, 0, 256, 28);
-  // Windows lit softly in sunset amber or shadowed
-  for (let y = 40; y < 240; y += 26) {
+  g.fillStyle = "#a38d63";
+  g.fillRect(0, 26, 256, 5);
+  g.fillStyle = "#242220";
+  g.fillRect(0, 31, 256, 3);
+
+  // Vertical stone shadow pilasters
+  g.fillStyle = "rgba(18, 18, 20, 0.24)";
+  for (let x = 0; x < 256; x += 64) {
+    g.fillRect(x, 34, 6, 222);
+  }
+
+  // Arched WWII windows with glowing warm amber light + stone sills
+  for (let y = 44; y < 242; y += 28) {
     for (let x = 14; x < 242; x += 24) {
-      const lit = ((x * 13 + y * 7) % 11) < 3;
-      g.fillStyle = lit ? "#ffcb7d" : "#222428";
+      const lit = ((x * 13 + y * 7) % 9) < 3;
+      g.fillStyle = lit ? "#ffcf73" : "#1a1d22";
       g.fillRect(x, y, 12, 16);
+      if (lit) {
+        g.fillStyle = "#fff1c2";
+        g.fillRect(x + 2, y + 2, 8, 5);
+      }
+      g.fillStyle = "#7a7368";
+      g.fillRect(x - 1, y + 16, 14, 2.5);
     }
   }
   const tex = new THREE.CanvasTexture(c);
@@ -2605,37 +2805,39 @@ class WarbirdScene3DEngine {
     this.groundGroup = new THREE.Group();
     const groundY = toY(PLAY_H);
 
-    this.groundTopMat = new THREE.MeshStandardMaterial({
+    this.groundTopMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      roughness: 0.86,
-      metalness: 0.05,
-      bumpScale: 2.2,
+      roughness: 0.72,
+      metalness: 0.08,
+      clearcoat: 0.16,
+      clearcoatRoughness: 0.65,
+      bumpScale: 2.6,
     });
     this.groundSideMat = new THREE.MeshStandardMaterial({
       color: 0x383728,
-      roughness: 0.92,
-      metalness: 0.05,
+      roughness: 0.88,
+      metalness: 0.08,
     });
     this.runwayMat = new THREE.MeshPhysicalMaterial({
       map: createTarmacTexture(),
-      roughness: 0.54,
-      metalness: 0.24,
-      clearcoat: 0.36,
-      clearcoatRoughness: 0.42,
+      roughness: 0.48,
+      metalness: 0.28,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.36,
     });
 
     // Displaced 3D Rolling Countryside Heightmap behind runway
-    const hillGeo = new THREE.PlaneGeometry(2600, 760, 56, 22);
+    const hillGeo = new THREE.PlaneGeometry(2800, 780, 60, 24);
     hillGeo.rotateX(-Math.PI * 0.5);
     const posAttr = hillGeo.attributes.position;
     for (let i = 0; i < posAttr.count; i++) {
       const vx = posAttr.getX(i);
       const vz = posAttr.getZ(i);
-      // Flat near runway/river, rolling hills farther back (-Z)
-      const distFactor = Math.max(0, Math.min(1, (-vz - 120) / 360));
+      // Flat near runway/river, richer sculpted rolling hills farther back (-Z)
+      const distFactor = Math.max(0, Math.min(1, (-vz - 115) / 340));
       const h =
         distFactor *
-        (16 + Math.sin(vx * 0.008) * 14 + Math.cos(vz * 0.015 + vx * 0.004) * 12);
+        (20 + Math.sin(vx * 0.0085) * 18 + Math.cos(vz * 0.015 + vx * 0.0045) * 14);
       posAttr.setY(i, h);
     }
     hillGeo.computeVertexNormals();
@@ -2644,22 +2846,33 @@ class WarbirdScene3DEngine {
     this.countrysideMesh.receiveShadow = true;
     this.groundGroup.add(this.countrysideMesh);
 
-    // Reflective animated River surface with scrolling water ripples
+    // Glossy 2.5D Reflective River with clearcoat water sheen & animated ripples
     this.waterBumpTex = createWaterBumpTexture();
-    this.riverMat = new THREE.MeshStandardMaterial({
-      color: 0x3d5b73,
-      emissive: 0x182a38,
-      emissiveIntensity: 0.28,
+    this.riverMat = new THREE.MeshPhysicalMaterial({
+      color: 0x3b6a8c,
+      emissive: 0x163148,
+      emissiveIntensity: 0.32,
       bumpMap: this.waterBumpTex,
-      bumpScale: 1.4,
-      roughness: 0.14,
-      metalness: 0.72,
+      bumpScale: 1.7,
+      roughness: 0.12,
+      metalness: 0.68,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      reflectivity: 1.0,
     });
-    this.riverMesh = new THREE.Mesh(new THREE.PlaneGeometry(2600, 72), this.riverMat);
+    this.riverMesh = new THREE.Mesh(new THREE.PlaneGeometry(2800, 76), this.riverMat);
     this.riverMesh.rotation.x = -Math.PI * 0.5;
-    this.riverMesh.position.set(0, groundY + 1.2, -255);
+    this.riverMesh.position.set(0, groundY + 1.4, -255);
     this.riverMesh.receiveShadow = true;
     this.groundGroup.add(this.riverMesh);
+
+    // Subtle sunlit riverbank rim strips
+    const bankMat = new THREE.MeshStandardMaterial({ color: 0x6b6046, roughness: 0.85, metalness: 0.06 });
+    const bankNear = new THREE.Mesh(new THREE.BoxGeometry(2800, 2.4, 8), bankMat);
+    bankNear.position.set(0, groundY + 0.8, -216);
+    const bankFar = new THREE.Mesh(new THREE.BoxGeometry(2800, 2.4, 8), bankMat);
+    bankFar.position.set(0, groundY + 0.8, -294);
+    this.groundGroup.add(bankNear, bankFar);
 
     const terrainFront = new THREE.Mesh(new THREE.BoxGeometry(2400, GROUND_H, 160), this.groundSideMat);
     terrainFront.position.set(0, groundY - GROUND_H * 0.5 - 4, -20);
@@ -2671,37 +2884,57 @@ class WarbirdScene3DEngine {
     tarmac.receiveShadow = true;
     this.groundGroup.add(tarmac);
 
-    const chevronMat = new THREE.MeshStandardMaterial({
-      color: 0xd4a84f,
-      roughness: 0.52,
-      metalness: 0.28,
+    const chevronMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe6b64c,
+      roughness: 0.36,
+      metalness: 0.32,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.25,
     });
-    const edgeLightMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
+    this.runwayLampMat = new THREE.MeshBasicMaterial({ color: 0xffe89e });
     const darkCurbMat = new THREE.MeshStandardMaterial({
       color: 0x1a1e18,
-      roughness: 0.8,
+      roughness: 0.72,
     });
+
+    // Shared runway geometries (zero duplicate allocations across 36 blocks!)
+    const gCurb = new THREE.BoxGeometry(18, 5, 16);
+    const gDash = new THREE.BoxGeometry(20, 2, 12);
+    const gLamp = new THREE.SphereGeometry(2.2, 6, 6);
+    this.runwayLampSprites = [];
 
     for (let i = 0; i < 36; i++) {
       const stripeGroup = new THREE.Group();
-      const yellowBlock = new THREE.Mesh(new THREE.BoxGeometry(18, 5, 16), chevronMat);
+      const yellowBlock = new THREE.Mesh(gCurb, chevronMat);
       yellowBlock.position.set(0, groundY - 2.5, 48);
       yellowBlock.receiveShadow = true;
-      const darkBlock = new THREE.Mesh(new THREE.BoxGeometry(18, 5, 16), darkCurbMat);
+      const darkBlock = new THREE.Mesh(gCurb, darkCurbMat);
       darkBlock.position.set(18, groundY - 2.5, 48);
       darkBlock.receiveShadow = true;
 
-      const midDash = new THREE.Mesh(new THREE.BoxGeometry(20, 2, 12), chevronMat);
+      const midDash = new THREE.Mesh(gDash, chevronMat);
       midDash.position.set(6, groundY + 2.5, -24);
       midDash.receiveShadow = true;
 
       stripeGroup.add(yellowBlock, darkBlock, midDash);
       if (i % 3 === 0) {
-        const lampNear = new THREE.Mesh(new THREE.SphereGeometry(2.0, 6, 6), edgeLightMat);
-        lampNear.position.set(0, groundY + 4, 34);
-        const lampFar = new THREE.Mesh(new THREE.SphereGeometry(1.8, 6, 6), edgeLightMat);
-        lampFar.position.set(0, groundY + 4, -84);
-        stripeGroup.add(lampNear, lampFar);
+        const lampNear = new THREE.Mesh(gLamp, this.runwayLampMat);
+        lampNear.position.set(0, groundY + 4.2, 34);
+        const lampFar = new THREE.Mesh(gLamp, this.runwayLampMat);
+        lampFar.position.set(0, groundY + 4.2, -84);
+        const lampGlowMat = new THREE.SpriteMaterial({
+          map: this.glowSpriteTex,
+          color: 0xffd978,
+          transparent: true,
+          opacity: 0.42,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const lampGlow = new THREE.Sprite(lampGlowMat);
+        lampGlow.position.set(0, groundY + 5, 34);
+        lampGlow.scale.set(13, 13, 1);
+        this.runwayLampSprites.push({ sprite: lampGlow, mat: lampGlowMat, idx: i });
+        stripeGroup.add(lampNear, lampFar, lampGlow);
       }
       this.groundGroup.add(stripeGroup);
       this.runwayStripePool.push(stripeGroup);
@@ -2711,21 +2944,22 @@ class WarbirdScene3DEngine {
   }
 
   setupBackdropPools() {
-    // Fluffy textured 3D cloud sprite clusters (no hard polygonal edges)
+    // 1. Fluffy Volumetric 3D Cloud Clusters with Stage-Tinted Sprite Materials
+    this.cloudSpriteMats = [];
     for (let i = 0; i < 12; i++) {
       const cg = new THREE.Group();
+      const cloudMat = new THREE.SpriteMaterial({
+        map: this.cloudSpriteTex,
+        color: 0xf2e4cf,
+        transparent: true,
+        opacity: 0.56,
+        depthWrite: false,
+      });
+      this.cloudSpriteMats.push(cloudMat);
       for (let p = 0; p < 3; p++) {
-        const sp = new THREE.Sprite(
-          new THREE.SpriteMaterial({
-            map: this.cloudSpriteTex,
-            color: 0xe6d4be,
-            transparent: true,
-            opacity: 0.56,
-            depthWrite: false,
-          })
-        );
-        sp.position.set((p - 1) * 0.55, p === 1 ? 0.08 : -0.06, 0);
-        sp.scale.set(p === 1 ? 2.1 : 1.5, p === 1 ? 0.95 : 0.72, 1);
+        const sp = new THREE.Sprite(cloudMat);
+        sp.position.set((p - 1) * 0.56, p === 1 ? 0.1 : -0.06, p * 0.05);
+        sp.scale.set(p === 1 ? 2.2 : 1.55, p === 1 ? 0.98 : 0.74, 1);
         cg.add(sp);
       }
       cg.visible = false;
@@ -2733,98 +2967,243 @@ class WarbirdScene3DEngine {
       this.cloudPool.push(cg);
     }
 
-    for (let i = 0; i < 2; i++) {
+    // 2. Three Tiled Historical Landmark Clusters (seamless wide-screen parallax, zero edge pop-in!)
+    for (let i = 0; i < 3; i++) {
       const cluster = new THREE.Group();
       cluster.visible = false;
       this.scene.add(cluster);
       this.landmarkPool.push(cluster);
     }
 
-    // 2 Scrolling WWII Airfield Base Clusters (hangars, tents, trees, sandbags, bridges, watchtower)
-    const hangarSteel = new THREE.MeshStandardMaterial({ color: 0x5d645a, roughness: 0.48, metalness: 0.42 });
-    const tentMat = new THREE.MeshStandardMaterial({ color: 0x4b533e, roughness: 0.88 });
-    const bagMat = new THREE.MeshStandardMaterial({ color: 0x8d7956, roughness: 0.92 });
-    const bridgeMat = new THREE.MeshStandardMaterial({ color: 0x6f685a, roughness: 0.85 });
-    const treeMat = new THREE.MeshStandardMaterial({ color: 0x2c3c22, roughness: 0.9 });
-    const treeMatLight = new THREE.MeshStandardMaterial({ color: 0x3b4d2a, roughness: 0.88 });
+    // 3. Three Scrolling 2.5D WWII Airfield Base Clusters (glossy corrugated hangars, radar towers, bridges, trees)
+    const hangarSteel = new THREE.MeshPhysicalMaterial({
+      color: 0x626c60,
+      roughness: 0.38,
+      metalness: 0.48,
+      clearcoat: 0.62,
+      clearcoatRoughness: 0.28,
+    });
+    const hangarTrim = new THREE.MeshPhysicalMaterial({
+      color: 0x3b4238,
+      roughness: 0.42,
+      metalness: 0.55,
+      clearcoat: 0.55,
+    });
+    const tentMat = new THREE.MeshPhysicalMaterial({
+      color: 0x546144,
+      roughness: 0.72,
+      clearcoat: 0.22,
+    });
+    const bagMat = new THREE.MeshStandardMaterial({ color: 0x99845c, roughness: 0.88 });
+    const bridgeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x7d7565,
+      roughness: 0.58,
+      metalness: 0.2,
+      clearcoat: 0.35,
+    });
+    this.bgTreeMatA = new THREE.MeshPhysicalMaterial({
+      color: 0x2e4523,
+      roughness: 0.68,
+      clearcoat: 0.25,
+      flatShading: true,
+    });
+    this.bgTreeMatB = new THREE.MeshPhysicalMaterial({
+      color: 0x425e2e,
+      roughness: 0.64,
+      clearcoat: 0.28,
+      flatShading: true,
+    });
+    const redBeaconMat = new THREE.MeshBasicMaterial({ color: 0xff4b3a });
 
-    for (let i = 0; i < 2; i++) {
+    const gHangarArch = new THREE.CylinderGeometry(20, 20, 44, 16, 1, false, 0, Math.PI);
+    const gHangarDoor = new THREE.BoxGeometry(28, 16, 3);
+    const gTent = new THREE.ConeGeometry(13, 14, 4);
+    const gBush = new THREE.DodecahedronGeometry(1, 0);
+    const gSandbag = new THREE.TorusGeometry(14, 3.2, 6, 12);
+    const gTower = new THREE.BoxGeometry(15, 40, 15);
+    const gTowerCabin = new THREE.BoxGeometry(20, 10, 20);
+    const gRadar = new THREE.BoxGeometry(18, 5, 2);
+    const gBridgeDeck = new THREE.BoxGeometry(40, 7, 78);
+    const gBridgePier = new THREE.BoxGeometry(10, 14, 14);
+    this.airbaseRadars = [];
+    this.airbaseBeacons = [];
+
+    for (let i = 0; i < 3; i++) {
       const base = new THREE.Group();
       for (let h = 0; h < 2; h++) {
-        const arch = new THREE.Mesh(
-          new THREE.CylinderGeometry(20, 20, 44, 16, 1, false, 0, Math.PI),
-          hangarSteel
-        );
+        const arch = new THREE.Mesh(gHangarArch, hangarSteel);
         arch.rotation.z = Math.PI * 0.5;
         arch.rotation.y = Math.PI * 0.5;
         arch.position.set(170 + h * 92, 0, -135);
         arch.receiveShadow = true;
         arch.castShadow = true;
-        base.add(arch);
+        const door = new THREE.Mesh(gHangarDoor, hangarTrim);
+        door.position.set(170 + h * 92, 8, -114);
+        base.add(arch, door);
       }
       for (let t = 0; t < 3; t++) {
-        const tent = new THREE.Mesh(new THREE.ConeGeometry(13, 14, 4), tentMat);
+        const tent = new THREE.Mesh(gTent, tentMat);
         tent.rotation.y = Math.PI * 0.25;
         tent.position.set(55 + t * 34, 7, -120);
         base.add(tent);
       }
-      // Hedgerow & riverbank 3D foliage trees
+      // Sculpted faceted 2.5D foliage trees along road & riverbank
       for (let tr = 0; tr < 14; tr++) {
         const radius = 8 + ((tr * 5) % 6);
-        const bush = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(radius, 0),
-          tr % 2 === 0 ? treeMat : treeMatLight
-        );
-        bush.scale.set(1.15, 0.88, 1.0);
+        const bush = new THREE.Mesh(gBush, tr % 2 === 0 ? this.bgTreeMatA : this.bgTreeMatB);
+        bush.scale.set(radius * 1.18, radius * 0.92, radius * 1.0);
         bush.position.set(22 + tr * 38, radius * 0.65, tr % 3 === 0 ? -198 : -295 - (tr % 4) * 26);
         bush.castShadow = true;
         base.add(bush);
       }
 
-      const sandbag = new THREE.Mesh(new THREE.TorusGeometry(14, 3.2, 6, 12), bagMat);
+      const sandbag = new THREE.Mesh(gSandbag, bagMat);
       sandbag.rotation.x = Math.PI * 0.5;
       sandbag.position.set(345, 2.5, -112);
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(14, 38, 14), hangarSteel);
-      tower.position.set(420, 19, -145);
-      const bridge = new THREE.Mesh(new THREE.BoxGeometry(36, 9, 74), bridgeMat);
-      bridge.position.set(280, 3.5, -255);
-      base.add(sandbag, tower, bridge);
+
+      // Watchtower with spinning radar bar & pulsing red warning beacon
+      const tower = new THREE.Mesh(gTower, hangarSteel);
+      tower.position.set(420, 20, -145);
+      const cabin = new THREE.Mesh(gTowerCabin, hangarTrim);
+      cabin.position.set(420, 41, -145);
+      const radar = new THREE.Mesh(gRadar, hangarSteel);
+      radar.position.set(420, 49, -145);
+      this.airbaseRadars.push(radar);
+
+      const bLight = new THREE.Mesh(new THREE.SphereGeometry(2.4, 8, 8), redBeaconMat);
+      bLight.position.set(420, 54, -145);
+      const bGlowMat = new THREE.SpriteMaterial({
+        map: this.glowSpriteTex,
+        color: 0xff4b3a,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const bGlow = new THREE.Sprite(bGlowMat);
+      bGlow.position.set(420, 54, -145);
+      bGlow.scale.set(16, 16, 1);
+      this.airbaseBeacons.push(bGlowMat);
+
+      // Multi-pier stone bridge spanning the reflective river
+      const bridgeDeck = new THREE.Mesh(gBridgeDeck, bridgeMat);
+      bridgeDeck.position.set(280, 6, -255);
+      const pier1 = new THREE.Mesh(gBridgePier, hangarTrim);
+      pier1.position.set(280, 0, -228);
+      const pier2 = new THREE.Mesh(gBridgePier, hangarTrim);
+      pier2.position.set(280, 0, -282);
+
+      base.add(sandbag, tower, cabin, radar, bLight, bGlow, bridgeDeck, pier1, pier2);
       this.scene.add(base);
       this.airbasePool.push(base);
     }
 
-    const beamGeo = new THREE.ConeGeometry(46, 680, 14, 1, true);
-    beamGeo.translate(0, 340, 0);
+    // 4. Upgraded 2.5D Volumetric Searchlights ("Refletores Antiaéreos") with Armored Turret + Dual Beam + Lens Flare
+    const outerBeamGeo = new THREE.ConeGeometry(54, 720, 16, 1, true);
+    outerBeamGeo.translate(0, 360, 0);
+    const coreBeamGeo = new THREE.ConeGeometry(20, 690, 12, 1, true);
+    coreBeamGeo.translate(0, 345, 0);
+    const beamGradTex = createBeamGradientTexture();
+
     this.beamMat = new THREE.MeshBasicMaterial({
-      map: createBeamGradientTexture(),
+      map: beamGradTex,
       color: 0xfff0be,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.2,
       side: THREE.DoubleSide,
       depthWrite: false,
       fog: false,
       blending: THREE.AdditiveBlending,
     });
-    for (let i = 0; i < 4; i++) {
-      const beam = new THREE.Mesh(beamGeo, this.beamMat);
-      beam.visible = false;
-      this.scene.add(beam);
-      this.searchlightPool.push(beam);
+    this.beamCoreMat = new THREE.MeshBasicMaterial({
+      map: beamGradTex,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.26,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      fog: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const projBaseMat = new THREE.MeshPhysicalMaterial({
+      color: 0x2e3630,
+      roughness: 0.4,
+      metalness: 0.65,
+      clearcoat: 0.72,
+    });
+    const projLensMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
+    const gProjBase = new THREE.CylinderGeometry(8, 12, 10, 10);
+    const gProjDish = new THREE.CylinderGeometry(7, 4, 8, 12);
+
+    for (let i = 0; i < 6; i++) {
+      const slGrp = new THREE.Group();
+      const basePed = new THREE.Mesh(gProjBase, projBaseMat);
+      basePed.position.y = 5;
+
+      const pivot = new THREE.Group();
+      pivot.position.y = 10;
+      const dish = new THREE.Mesh(gProjDish, projBaseMat);
+      dish.position.y = 3;
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(6.4, 12), projLensMat);
+      lens.rotation.x = -Math.PI * 0.5;
+      lens.position.y = 7.2;
+      const outerBeam = new THREE.Mesh(outerBeamGeo, this.beamMat);
+      outerBeam.position.y = 6;
+      const coreBeam = new THREE.Mesh(coreBeamGeo, this.beamCoreMat);
+      coreBeam.position.y = 6;
+
+      const flareMat = new THREE.SpriteMaterial({
+        map: this.glowSpriteTex,
+        color: 0xfff4c4,
+        transparent: true,
+        opacity: 0.58,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const flare = new THREE.Sprite(flareMat);
+      flare.position.y = 9;
+      flare.scale.set(34, 34, 1);
+
+      pivot.add(dish, lens, outerBeam, coreBeam, flare);
+      slGrp.add(basePed, pivot);
+      slGrp.userData = { pivot, outerBeam, coreBeam, flare, flareMat };
+      slGrp.visible = false;
+      this.scene.add(slGrp);
+      this.searchlightPool.push(slGrp);
     }
 
-    const silhouetteMat = new THREE.MeshStandardMaterial({
-      color: 0x1c2128,
-      roughness: 0.8,
+    // 5. Sculpted 4-Engine Distant Escort Bombers (shared geometries)
+    const silhouetteMat = new THREE.MeshPhysicalMaterial({
+      color: 0x242b33,
+      roughness: 0.45,
+      metalness: 0.45,
+      clearcoat: 0.5,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.78,
     });
+    const gDbBody = new THREE.CylinderGeometry(2.6, 3.6, 42, 8);
+    gDbBody.rotateZ(Math.PI * 0.5);
+    const gDbWing = new THREE.BoxGeometry(10, 1.8, 54);
+    const gDbHtail = new THREE.BoxGeometry(6, 1.4, 18);
+    const gDbVtail = new THREE.BoxGeometry(7, 10, 2);
+    const gDbEng = new THREE.CylinderGeometry(1.5, 1.6, 8, 6);
+    gDbEng.rotateZ(Math.PI * 0.5);
+
     for (let i = 0; i < 6; i++) {
       const db = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(38, 6, 8), silhouetteMat);
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(10, 2, 48), silhouetteMat);
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(7, 10, 3), silhouetteMat);
-      tail.position.set(-16, 5, 0);
-      db.add(body, wing, tail);
+      const body = new THREE.Mesh(gDbBody, silhouetteMat);
+      const wing = new THREE.Mesh(gDbWing, silhouetteMat);
+      wing.position.x = 3;
+      const htail = new THREE.Mesh(gDbHtail, silhouetteMat);
+      htail.position.set(-18, 2, 0);
+      const vtail = new THREE.Mesh(gDbVtail, silhouetteMat);
+      vtail.position.set(-18, 6, 0);
+      db.add(body, wing, htail, vtail);
+      for (const ez of [-16, -8, 8, 16]) {
+        const eng = new THREE.Mesh(gDbEng, silhouetteMat);
+        eng.position.set(6, -1, ez);
+        db.add(eng);
+      }
       db.visible = false;
       this.scene.add(db);
       this.distantBomberPool.push(db);
@@ -2832,106 +3211,338 @@ class WarbirdScene3DEngine {
   }
 
   buildLandmarkGeometry(cluster, landmark) {
-    while (cluster.children.length > 0) {
-      cluster.remove(cluster.children[0]);
-    }
-    const baseMat = new THREE.MeshStandardMaterial({
+    disposeGroupChildren(cluster);
+
+    const baseMat = new THREE.MeshPhysicalMaterial({
       map: this.cityTex,
-      roughness: 0.82,
-      metalness: 0.14,
+      roughness: 0.62,
+      metalness: 0.16,
+      clearcoat: 0.34,
+      clearcoatRoughness: 0.42,
     });
-    const accentMat = new THREE.MeshStandardMaterial({
-      color: 0x8a7d65,
-      roughness: 0.72,
-      metalness: 0.2,
+    const accentMat = new THREE.MeshPhysicalMaterial({
+      color: 0xa89468,
+      roughness: 0.44,
+      metalness: 0.38,
+      clearcoat: 0.62,
+      clearcoatRoughness: 0.25,
     });
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe29a });
+    const goldMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf2c85b,
+      emissive: 0x5c3e08,
+      emissiveIntensity: 0.28,
+      roughness: 0.24,
+      metalness: 0.82,
+      clearcoat: 0.92,
+      clearcoatRoughness: 0.14,
+    });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe6a0 });
+    const emberMat = new THREE.MeshBasicMaterial({ color: 0xff7b36 });
 
     if (landmark === "france") {
-      // Open-lattice 4-leg Eiffel Tower connected seamlessly into observation decks & spire
-      const towerMat = new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.58, metalness: 0.45 });
+      // STAGE 1: 2.5D Sculpted Eiffel Tower (bronze-iron lattice + arches + 3 decks + pulsing summit beacon) + Arc de Triomphe
+      const ironMat = new THREE.MeshPhysicalMaterial({
+        color: 0x4a3e34,
+        roughness: 0.38,
+        metalness: 0.66,
+        clearcoat: 0.72,
+        clearcoatRoughness: 0.24,
+      });
+      const tx = 165;
       const legOffsets = [
-        [-16, -16, 0.14, -0.14],
-        [16, -16, -0.14, -0.14],
-        [-16, 16, 0.14, 0.14],
-        [16, 16, -0.14, 0.14],
+        [-19, -19, 0.16, -0.16],
+        [19, -19, -0.16, -0.16],
+        [-19, 19, 0.16, 0.16],
+        [19, 19, -0.16, 0.16],
       ];
       for (const [lx, lz, rz, rx] of legOffsets) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 4.2, 134, 6), towerMat);
-        leg.position.set(160 + lx * 0.68, 65, lz * 0.68);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 5.2, 138, 6), ironMat);
+        leg.position.set(tx + lx * 0.72, 66, lz * 0.72);
         leg.rotation.z = rz;
         leg.rotation.x = rx;
         cluster.add(leg);
       }
-      const upperTaper = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 10.5, 132, 4), towerMat);
-      upperTaper.position.set(160, 180, 0);
+      // Iconic curved lower iron arch spanning front legs
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(14, 2.2, 6, 16, Math.PI), ironMat);
+      arch.position.set(tx, 26, 14);
+      const upperTaper = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 11.5, 136, 4), ironMat);
+      upperTaper.position.set(tx, 182, 0);
       upperTaper.rotation.y = Math.PI * 0.25;
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(2.4, 48, 4), towerMat);
-      spire.position.set(160, 266, 0);
-      const deck1 = new THREE.Mesh(new THREE.BoxGeometry(36, 6, 36), accentMat);
-      deck1.position.set(160, 62, 0);
-      const deck2 = new THREE.Mesh(new THREE.BoxGeometry(22, 6, 22), accentMat);
-      deck2.position.set(160, 118, 0);
-      const beacon = new THREE.Mesh(new THREE.SphereGeometry(3.5, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd478 }));
-      beacon.position.set(160, 292, 0);
-      cluster.add(upperTaper, spire, deck1, deck2, beacon);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(2.6, 52, 4), ironMat);
+      spire.position.set(tx, 272, 0);
+
+      // 3 Observation Decks with golden metallic trim
+      [
+        { y: 60, w: 42, h: 7 },
+        { y: 118, w: 26, h: 6 },
+        { y: 244, w: 12, h: 6 },
+      ].forEach((d) => {
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, d.w), accentMat);
+        deck.position.set(tx, d.y, 0);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(d.w + 2, 1.8, d.w + 2), goldMat);
+        rail.position.set(tx, d.y + d.h * 0.5, 0);
+        cluster.add(deck, rail);
+      });
+
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(4.2, 10, 10), glowMat);
+      beacon.position.set(tx, 300, 0);
+      const beaconHalo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.glowSpriteTex,
+          color: 0xffd978,
+          transparent: true,
+          opacity: 0.72,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      beaconHalo.position.set(tx, 300, 0);
+      beaconHalo.scale.set(34, 34, 1);
+      cluster.add(arch, upperTaper, spire, beacon, beaconHalo);
+
+      // Nearby Arc de Triomphe silhouette
+      const arcStone = new THREE.MeshPhysicalMaterial({
+        color: 0x8f826a,
+        roughness: 0.56,
+        metalness: 0.14,
+        clearcoat: 0.42,
+      });
+      const ax = 368;
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(16, 48, 22), arcStone);
+      pL.position.set(ax - 17, 24, -12);
+      const pR = new THREE.Mesh(new THREE.BoxGeometry(16, 48, 22), arcStone);
+      pR.position.set(ax + 17, 24, -12);
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(54, 18, 24), arcStone);
+      crown.position.set(ax, 56, -12);
+      const frieze = new THREE.Mesh(new THREE.BoxGeometry(56, 3.5, 25), goldMat);
+      frieze.position.set(ax, 48, -12);
+      cluster.add(pL, pR, crown, frieze);
     } else if (landmark === "britain") {
-      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x323b4a, roughness: 0.8 });
-      const shaft = new THREE.Mesh(new THREE.BoxGeometry(36, 175, 36), stoneMat);
-      shaft.position.set(170, 87.5, 0);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(28, 62, 4), stoneMat);
-      roof.position.set(170, 206, 0);
+      // STAGE 2: 2.5D Gothic Big Ben (Elizabeth Tower) + Glowing Clock Dials + Palace of Westminster
+      const stoneMat = new THREE.MeshPhysicalMaterial({
+        color: 0x565a5e,
+        roughness: 0.54,
+        metalness: 0.22,
+        clearcoat: 0.48,
+      });
+      const slateRoof = new THREE.MeshPhysicalMaterial({
+        color: 0x263242,
+        roughness: 0.36,
+        metalness: 0.48,
+        clearcoat: 0.72,
+      });
+      const bx = 172;
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(38, 178, 38), stoneMat);
+      shaft.position.set(bx, 89, 0);
+      // Corner gothic buttress ribs
+      for (const sx of [-19, 19]) {
+        for (const sz of [-19, 19]) {
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(5, 182, 5), accentMat);
+          rib.position.set(bx + sx, 91, sz);
+          cluster.add(rib);
+        }
+      }
+      const belfry = new THREE.Mesh(new THREE.BoxGeometry(44, 24, 44), accentMat);
+      belfry.position.set(bx, 182, 0);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(30, 68, 4), slateRoof);
+      roof.position.set(bx, 224, 0);
       roof.rotation.y = Math.PI * 0.25;
-      const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 38, 16), glowMat);
+      const spireGold = new THREE.Mesh(new THREE.ConeGeometry(3.2, 22, 6), goldMat);
+      spireGold.position.set(bx, 266, 0);
+
+      // Glowing Big Ben Clock Face with golden bezel & dark clock hands
+      const clockBezel = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 14.5, 41, 18), goldMat);
+      clockBezel.rotation.x = Math.PI * 0.5;
+      clockBezel.position.set(bx, 152, 0);
+      const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(11.8, 11.8, 42.2, 18), glowMat);
       clockFace.rotation.x = Math.PI * 0.5;
-      clockFace.position.set(170, 152, 0);
-      const hall = new THREE.Mesh(new THREE.BoxGeometry(110, 75, 48), stoneMat);
-      hall.position.set(245, 37.5, -16);
-      cluster.add(shaft, roof, clockFace, hall);
+      clockFace.position.set(bx, 152, 0);
+      const handMat = new THREE.MeshBasicMaterial({ color: 0x1a1e24 });
+      const handH = new THREE.Mesh(new THREE.BoxGeometry(2.0, 8, 1), handMat);
+      handH.position.set(bx, 155, 21.6);
+      const handM = new THREE.Mesh(new THREE.BoxGeometry(7, 1.8, 1), handMat);
+      handM.position.set(bx + 3, 152, 21.6);
+
+      const ayrtonGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.glowSpriteTex,
+          color: 0xffe498,
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      ayrtonGlow.position.set(bx, 256, 0);
+      ayrtonGlow.scale.set(32, 32, 1);
+
+      // Palace of Westminster hall + glowing golden Gothic windows
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(124, 78, 48), stoneMat);
+      hall.position.set(258, 39, -14);
+      const hallRoof = new THREE.Mesh(new THREE.BoxGeometry(128, 10, 50), slateRoof);
+      hallRoof.position.set(258, 82, -14);
+      for (let w = 0; w < 5; w++) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(8, 20, 2), glowMat);
+        win.position.set(212 + w * 23, 44, 11);
+        cluster.add(win);
+      }
+      cluster.add(shaft, belfry, roof, spireGold, clockBezel, clockFace, handH, handM, ayrtonGlow, hall, hallRoof);
     } else if (landmark === "africa") {
-      const sandMat = new THREE.MeshStandardMaterial({ color: 0x7d5d38, roughness: 0.92 });
-      const p1 = new THREE.Mesh(new THREE.ConeGeometry(115, 130, 4), sandMat);
-      p1.position.set(140, 65, -20);
-      p1.rotation.y = Math.PI * 0.25;
-      const p2 = new THREE.Mesh(new THREE.ConeGeometry(88, 96, 4), sandMat);
-      p2.position.set(300, 48, 12);
-      p2.rotation.y = Math.PI * 0.25;
-      const p3 = new THREE.Mesh(new THREE.ConeGeometry(64, 72, 4), sandMat);
-      p3.position.set(420, 36, -10);
-      p3.rotation.y = Math.PI * 0.25;
-      cluster.add(p1, p2, p3);
+      // STAGE 3: 2.5D Great Pyramids of Giza with Gleaming Golden Capstones + Great Sphinx + Obelisk
+      const sandMat = new THREE.MeshPhysicalMaterial({
+        color: 0xba8b4a,
+        roughness: 0.62,
+        metalness: 0.12,
+        clearcoat: 0.34,
+        flatShading: true,
+      });
+      const sandDark = new THREE.MeshPhysicalMaterial({
+        color: 0x996e35,
+        roughness: 0.66,
+        metalness: 0.12,
+        clearcoat: 0.3,
+        flatShading: true,
+      });
+
+      const pyrs = [
+        { x: 148, z: -22, r: 118, h: 140, mat: sandMat },
+        { x: 306, z: 12, r: 90, h: 106, mat: sandDark },
+        { x: 428, z: -12, r: 66, h: 78, mat: sandMat },
+      ];
+      for (const p of pyrs) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(p.r, p.h, 4), p.mat);
+        cone.position.set(p.x, p.h * 0.5, p.z);
+        cone.rotation.y = Math.PI * 0.25;
+        // Gleaming golden pyramidion capstone catching Sahara sun
+        const capH = p.h * 0.22;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(p.r * 0.22, capH, 4), goldMat);
+        cap.position.set(p.x, p.h - capH * 0.5 + 0.5, p.z);
+        cap.rotation.y = Math.PI * 0.25;
+        cluster.add(cone, cap);
+      }
+      // Sculpted Great Sphinx resting in front of Giza
+      const sx = 236;
+      const sphBody = new THREE.Mesh(new THREE.BoxGeometry(56, 20, 22), sandDark);
+      sphBody.position.set(sx, 10, 24);
+      const sphHead = new THREE.Mesh(new THREE.BoxGeometry(18, 22, 18), accentMat);
+      sphHead.position.set(sx - 20, 28, 24);
+      const sphNem = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 24), goldMat);
+      sphNem.position.set(sx - 18, 28, 24);
+      cluster.add(sphBody, sphHead, sphNem);
     } else if (landmark === "stalingrad") {
-      const ruMat = new THREE.MeshStandardMaterial({ color: 0x3b444f, roughness: 0.88 });
-      const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xdce6f0, roughness: 0.7 });
-      const f1 = new THREE.Mesh(new THREE.BoxGeometry(130, 88, 52), ruMat);
-      f1.position.set(160, 44, 0);
-      const fSnow = new THREE.Mesh(new THREE.BoxGeometry(132, 7, 54), snowCapMat);
-      fSnow.position.set(160, 91, 0);
+      // STAGE 4: 2.5D Snowy Stalingrad Industrial Complex + 3 Ringed Brick Smokestacks + Furnace Glow
+      const brickMat = new THREE.MeshPhysicalMaterial({
+        color: 0x4b4a52,
+        roughness: 0.62,
+        metalness: 0.22,
+        clearcoat: 0.35,
+      });
+      const snowCapMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe6f0fa,
+        emissive: 0x304860,
+        emissiveIntensity: 0.16,
+        roughness: 0.28,
+        metalness: 0.1,
+        clearcoat: 0.88,
+        clearcoatRoughness: 0.18,
+      });
+      const f1 = new THREE.Mesh(new THREE.BoxGeometry(142, 92, 54), brickMat);
+      f1.position.set(170, 46, 0);
+      const fSnow = new THREE.Mesh(new THREE.BoxGeometry(146, 8, 58), snowCapMat);
+      fSnow.position.set(170, 95, 0);
+      // Glowing amber factory furnace windows
+      for (let w = 0; w < 4; w++) {
+        const fw = new THREE.Mesh(new THREE.BoxGeometry(16, 22, 2), emberMat);
+        fw.position.set(122 + w * 32, 36, 27.5);
+        cluster.add(fw);
+      }
+      // 3 Tall Industrial Smokestacks with steel rings & ember glow tops
       for (let k = 0; k < 3; k++) {
-        const stack = new THREE.Mesh(new THREE.CylinderGeometry(8, 11, 135 - k * 14, 10), ruMat);
-        stack.position.set(120 + k * 42, 110 - k * 6, -8);
-        cluster.add(stack);
+        const sx = 124 + k * 46;
+        const sh = 148 - k * 14;
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 12.5, sh, 12), brickMat);
+        stack.position.set(sx, 48 + sh * 0.5, -10);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(10.2, 10.2, 6, 12), snowCapMat);
+        band.position.set(sx, 48 + sh - 18, -10);
+        const flue = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 3, 10), emberMat);
+        flue.position.set(sx, 48 + sh + 1, -10);
+        cluster.add(stack, band, flue);
       }
-      cluster.add(f1, fSnow);
+      // Second tiered hall with sawtooth snow roof
+      const f2 = new THREE.Mesh(new THREE.BoxGeometry(92, 62, 46), brickMat);
+      f2.position.set(324, 31, -8);
+      const f2Snow = new THREE.Mesh(new THREE.BoxGeometry(96, 7, 50), snowCapMat);
+      f2Snow.position.set(324, 65, -8);
+      cluster.add(f1, fSnow, f2, f2Snow);
     } else {
-      const stone = new THREE.MeshStandardMaterial({ color: 0x2f252b, roughness: 0.85 });
-      for (let c = 0; c < 5; c++) {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(6, 7, 86, 10), stone);
-        col.position.set(130 + c * 28, 43, 0);
-        cluster.add(col);
+      // STAGE 5: 2.5D Monumental Brandenburg Gate (6 Doric Columns + Gleaming Golden Quadriga) + Reichstag Dome
+      const gateStone = new THREE.MeshPhysicalMaterial({
+        color: 0x4d3f42,
+        roughness: 0.48,
+        metalness: 0.24,
+        clearcoat: 0.52,
+      });
+      const gx = 190;
+      for (let c = 0; c < 6; c++) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.8, 92, 10), gateStone);
+        col.position.set(gx - 68 + c * 27, 46, 0);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(15, 6, 15), accentMat);
+        cap.position.set(gx - 68 + c * 27, 94, 0);
+        cluster.add(col, cap);
       }
-      const lintel = new THREE.Mesh(new THREE.BoxGeometry(142, 22, 34), stone);
-      lintel.position.set(186, 96, 0);
-      const quadriga = new THREE.Mesh(new THREE.BoxGeometry(36, 22, 18), accentMat);
-      quadriga.position.set(186, 116, 0);
-      cluster.add(lintel, quadriga);
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(164, 24, 36), gateStone);
+      lintel.position.set(gx, 106, 0);
+      const attic = new THREE.Mesh(new THREE.BoxGeometry(72, 18, 28), accentMat);
+      attic.position.set(gx, 126, 0);
+      // Gleaming Golden-Bronze Quadriga Chariot crowning the gate
+      const qBase = new THREE.Mesh(new THREE.BoxGeometry(44, 16, 18), goldMat);
+      qBase.position.set(gx, 142, 0);
+      const qVictory = new THREE.Mesh(new THREE.ConeGeometry(7, 26, 6), goldMat);
+      qVictory.position.set(gx, 160, 0);
+      const qGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.glowSpriteTex,
+          color: 0xffa64d,
+          transparent: true,
+          opacity: 0.58,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      qGlow.position.set(gx, 150, 12);
+      qGlow.scale.set(46, 46, 1);
+
+      // Adjacent Reichstag Dome glowing with dramatic firelight
+      const rx = 365;
+      const rBody = new THREE.Mesh(new THREE.BoxGeometry(118, 72, 48), gateStone);
+      rBody.position.set(rx, 36, -16);
+      const domeMat = new THREE.MeshPhysicalMaterial({
+        color: 0x3b4856,
+        emissive: 0xc94e1e,
+        emissiveIntensity: 0.45,
+        roughness: 0.22,
+        metalness: 0.65,
+        clearcoat: 0.92,
+      });
+      const rDome = new THREE.Mesh(new THREE.SphereGeometry(36, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), domeMat);
+      rDome.position.set(rx, 70, -16);
+      const rSpire = new THREE.Mesh(new THREE.CylinderGeometry(2, 4, 24, 8), goldMat);
+      rSpire.position.set(rx, 114, -16);
+
+      cluster.add(lintel, attic, qBase, qVictory, qGlow, rBody, rDome, rSpire);
     }
 
-    for (let b = 0; b < 8; b++) {
-      const h = 32 + ((b * 29) % 72);
-      const blk = new THREE.Mesh(new THREE.BoxGeometry(48, h, 38), baseMat);
-      blk.position.set(28 + b * 66, h * 0.5, -24 - (b % 2) * 32);
-      cluster.add(blk);
+    // Layered 2.5D European City Skyline with stepped roofs & warm lit windows
+    for (let b = 0; b < 9; b++) {
+      const w = 40 + ((b * 13) % 22);
+      const h = 34 + ((b * 31) % 74);
+      const bx = 20 + b * 62;
+      const bz = -28 - (b % 3) * 26;
+      const blk = new THREE.Mesh(new THREE.BoxGeometry(w, h, 36), baseMat);
+      blk.position.set(bx, h * 0.5, bz);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 3, 4, 38), accentMat);
+      cap.position.set(bx, h + 2, bz);
+      cluster.add(blk, cap);
     }
   }
 
@@ -3475,105 +4086,692 @@ class WarbirdScene3DEngine {
     this.scene.add(this.playerRoot);
   }
 
+  createHangar01Textures() {
+    // 1. Corrugated Olive-Green Steel Roof & Wall Texture + Deep Bump Map (512x512)
+    const makeCorrugated = (withCamoNet) => {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext("2d");
+
+      const b = document.createElement("canvas");
+      b.width = 512;
+      b.height = 512;
+      const btx = b.getContext("2d");
+
+      // Crisp fluted vertical corrugations (olive-green sheet steel)
+      const fluteW = 16;
+      for (let x = 0; x < 512; x += fluteW) {
+        const g = ctx.createLinearGradient(x, 0, x + fluteW, 0);
+        g.addColorStop(0, "#293022");
+        g.addColorStop(0.28, "#515c44");
+        g.addColorStop(0.52, "#606b50");
+        g.addColorStop(0.8, "#38422f");
+        g.addColorStop(1, "#232a1d");
+        ctx.fillStyle = g;
+        ctx.fillRect(x, 0, fluteW, 512);
+
+        const bg = btx.createLinearGradient(x, 0, x + fluteW, 0);
+        bg.addColorStop(0, "#282828");
+        bg.addColorStop(0.45, "#f0f0f0");
+        bg.addColorStop(1, "#282828");
+        btx.fillStyle = bg;
+        btx.fillRect(x, 0, fluteW, 512);
+      }
+
+      // Horizontal overlapping sheet seams + subtle weathering grime
+      for (let y = 85; y < 512; y += 85) {
+        ctx.fillStyle = "rgba(18, 22, 14, 0.42)";
+        ctx.fillRect(0, y, 512, 4);
+        ctx.fillStyle = "rgba(130, 142, 110, 0.16)";
+        ctx.fillRect(0, y + 4, 512, 2);
+        btx.fillStyle = "#181818";
+        btx.fillRect(0, y, 512, 4);
+      }
+      for (let w = 0; w < 22; w++) {
+        const wx = (w * 137 + 18) % 490;
+        const wy = (w * 97 + 25) % 490;
+        ctx.fillStyle = w % 2 === 0 ? "rgba(88, 72, 42, 0.18)" : "rgba(22, 26, 18, 0.18)";
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, 28 + (w % 4) * 12, 18 + (w % 3) * 10, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draped Olive-Brown Camouflage Netting Patches across the arched roof
+      if (withCamoNet) {
+        const patches = [
+          { x: 110, y: 120, rx: 95, ry: 48, rot: -0.25 },
+          { x: 320, y: 165, rx: 125, ry: 56, rot: 0.22 },
+          { x: 390, y: 310, rx: 105, ry: 52, rot: -0.18 },
+        ];
+        for (const p of patches) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = "rgba(24, 28, 16, 0.42)";
+          ctx.beginPath();
+          ctx.ellipse(4, 6, p.rx, p.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.fillStyle = "rgba(74, 78, 46, 0.62)";
+          ctx.fillRect(-p.rx, -p.ry, p.rx * 2, p.ry * 2);
+
+          // Woven diamond camo net mesh
+          ctx.strokeStyle = "#2b301c";
+          ctx.lineWidth = 2.2;
+          for (let i = -p.rx - p.ry; i < p.rx + p.ry; i += 14) {
+            ctx.beginPath();
+            ctx.moveTo(i, -p.ry);
+            ctx.lineTo(i + p.ry * 2, p.ry);
+            ctx.moveTo(i + p.ry * 2, -p.ry);
+            ctx.lineTo(i, p.ry);
+            ctx.stroke();
+          }
+          // Burlap scrim highlights
+          ctx.fillStyle = "rgba(128, 120, 74, 0.48)";
+          for (let k = 0; k < 28; k++) {
+            const kx = ((k * 47) % (p.rx * 2)) - p.rx;
+            const ky = ((k * 31) % (p.ry * 2)) - p.ry;
+            ctx.fillRect(kx, ky, 9, 5);
+          }
+          ctx.restore();
+        }
+      }
+
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(2.2, 1.4);
+
+      const bumpMap = new THREE.CanvasTexture(b);
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(2.2, 1.4);
+      return { map, bumpMap };
+    };
+
+    const wallCorrugated = makeCorrugated(false);
+    const roofCorrugated = makeCorrugated(true);
+
+    // 2. Warm Illuminated WWII Hangar Workshop Interior (1024x512)
+    const ic = document.createElement("canvas");
+    ic.width = 1024;
+    ic.height = 512;
+    const ictx = ic.getContext("2d");
+
+    // Deep shadowed corrugated interior back wall
+    const wGrad = ictx.createLinearGradient(0, 0, 0, 512);
+    wGrad.addColorStop(0, "#1c1f18");
+    wGrad.addColorStop(0.62, "#2b2a21");
+    wGrad.addColorStop(0.66, "#665842");
+    wGrad.addColorStop(1, "#9a8564");
+    ictx.fillStyle = wGrad;
+    ictx.fillRect(0, 0, 1024, 512);
+
+    // Subtle recessed back wall ribs
+    ictx.strokeStyle = "rgba(12, 14, 10, 0.35)";
+    ictx.lineWidth = 4;
+    for (let x = 24; x < 1024; x += 36) {
+      ictx.beginPath();
+      ictx.moveTo(x, 0);
+      ictx.lineTo(x, 330);
+      ictx.stroke();
+    }
+
+    // Warm golden overhead shop lights & pool on concrete floor
+    const floorGlow = ictx.createRadialGradient(512, 340, 20, 512, 360, 460);
+    floorGlow.addColorStop(0, "rgba(255, 214, 132, 0.56)");
+    floorGlow.addColorStop(0.45, "rgba(232, 172, 84, 0.24)");
+    floorGlow.addColorStop(1, "rgba(35, 28, 18, 0)");
+    ictx.fillStyle = floorGlow;
+    ictx.fillRect(0, 0, 1024, 512);
+
+    // Left mechanic's workbench + glowing fluorescent wall bar + tool pegboard
+    ictx.fillStyle = "#fff4cc";
+    ictx.fillRect(88, 152, 92, 10);
+    const tubeGlow = ictx.createRadialGradient(134, 158, 6, 134, 195, 130);
+    tubeGlow.addColorStop(0, "rgba(255, 236, 168, 0.65)");
+    tubeGlow.addColorStop(1, "rgba(255, 190, 90, 0)");
+    ictx.fillStyle = tubeGlow;
+    ictx.fillRect(20, 80, 240, 260);
+
+    // Left pegboard & workbench
+    ictx.fillStyle = "#362f23";
+    ictx.fillRect(240, 168, 165, 92);
+    ictx.strokeStyle = "#5c4d38";
+    ictx.lineWidth = 4;
+    ictx.strokeRect(240, 168, 165, 92);
+    // Hanging wrenches/tools silhouettes
+    ictx.fillStyle = "#8a8576";
+    for (let t = 0; t < 7; t++) {
+      ictx.fillRect(256 + t * 21, 184, 6, 36 + (t % 3) * 10);
+    }
+    // Wooden workbench table
+    ictx.fillStyle = "#6e4e2e";
+    ictx.fillRect(102, 260, 128, 18);
+    ictx.fillStyle = "#4d351e";
+    ictx.fillRect(110, 278, 16, 78);
+    ictx.fillRect(204, 278, 16, 78);
+
+    // Back center-right tall wooden supply shelves stocked with crates & cans
+    const drawShelf = (sx, sy, sw, sh) => {
+      ictx.fillStyle = "#3b2c1d";
+      ictx.fillRect(sx, sy, 10, sh);
+      ictx.fillRect(sx + sw - 10, sy, 10, sh);
+      for (let r = 0; r < 4; r++) {
+        const ry = sy + r * (sh * 0.28);
+        ictx.fillStyle = "#594129";
+        ictx.fillRect(sx, ry, sw, 9);
+        // Boxes & oil cans on shelf
+        ictx.fillStyle = r % 2 === 0 ? "#4a5235" : "#6e5536";
+        ictx.fillRect(sx + 16, ry - 26, 46, 26);
+        ictx.fillStyle = "#7a6140";
+        ictx.fillRect(sx + 70, ry - 22, 38, 22);
+        if (r === 2) {
+          ictx.fillStyle = "#9e2d24";
+          ictx.fillRect(sx + 116, ry - 28, 24, 28);
+        }
+      }
+    };
+    drawShelf(505, 164, 172, 174);
+    drawShelf(752, 152, 168, 186);
+
+    // Red fuel drum inside back-left
+    ictx.fillStyle = "#992b22";
+    ictx.fillRect(438, 266, 44, 72);
+    ictx.fillStyle = "#6e1c16";
+    ictx.fillRect(438, 284, 44, 5);
+    ictx.fillRect(438, 314, 44, 5);
+
+    // Concrete floor seam joints
+    ictx.strokeStyle = "rgba(42, 36, 26, 0.42)";
+    ictx.lineWidth = 3;
+    ictx.beginPath();
+    ictx.moveTo(0, 342);
+    ictx.lineTo(1024, 342);
+    ictx.moveTo(320, 342);
+    ictx.lineTo(180, 512);
+    ictx.moveTo(704, 342);
+    ictx.lineTo(844, 512);
+    ictx.stroke();
+
+    const interiorMap = new THREE.CanvasTexture(ic);
+    interiorMap.colorSpace = THREE.SRGBColorSpace;
+    interiorMap.needsUpdate = true;
+
+    // 3. Riveted Olive-Steel "HANGAR 01" Signboard (512x128)
+    const sc = document.createElement("canvas");
+    sc.width = 512;
+    sc.height = 128;
+    const sctx = sc.getContext("2d");
+
+    const sg = sctx.createLinearGradient(0, 0, 0, 128);
+    sg.addColorStop(0, "#595e4e");
+    sg.addColorStop(0.5, "#464b3d");
+    sg.addColorStop(1, "#33382c");
+    sctx.fillStyle = sg;
+    sctx.fillRect(0, 0, 512, 128);
+
+    // Dark recessed steel border + specular top edge
+    sctx.strokeStyle = "#1e2219";
+    sctx.lineWidth = 10;
+    sctx.strokeRect(5, 5, 502, 118);
+    sctx.strokeStyle = "rgba(220, 214, 188, 0.32)";
+    sctx.lineWidth = 3;
+    sctx.strokeRect(12, 12, 488, 104);
+
+    // 4 Corner Steel Rivets
+    [
+      [26, 26],
+      [486, 26],
+      [26, 102],
+      [486, 102],
+    ].forEach(([rx, ry]) => {
+      sctx.fillStyle = "#1e221a";
+      sctx.beginPath();
+      sctx.arc(rx + 2, ry + 2, 7.5, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.fillStyle = "#8a8d7a";
+      sctx.beginPath();
+      sctx.arc(rx, ry, 6.5, 0, Math.PI * 2);
+      sctx.fill();
+    });
+
+    // Crisp Cream-White Military Lettering "HANGAR 01"
+    sctx.textAlign = "center";
+    sctx.textBaseline = "middle";
+    sctx.font = "900 66px Georgia, 'Times New Roman', serif";
+    sctx.fillStyle = "rgba(18, 22, 14, 0.72)";
+    sctx.fillText("HANGAR 01", 259, 69);
+    sctx.fillStyle = "#f2ead2";
+    sctx.fillText("HANGAR 01", 256, 65);
+
+    const signMap = new THREE.CanvasTexture(sc);
+    signMap.colorSpace = THREE.SRGBColorSpace;
+    signMap.needsUpdate = true;
+
+    // 4. Armored Concrete & Raised Steel X-Braced Control Tower Wall + Bump (256x512)
+    const tc = document.createElement("canvas");
+    tc.width = 256;
+    tc.height = 512;
+    const tctx = tc.getContext("2d");
+
+    const tb = document.createElement("canvas");
+    tb.width = 256;
+    tb.height = 512;
+    const tbtx = tb.getContext("2d");
+
+    // Weathered concrete-grey backing
+    const tg = tctx.createLinearGradient(0, 0, 256, 0);
+    tg.addColorStop(0, "#464a42");
+    tg.addColorStop(0.5, "#60645b");
+    tg.addColorStop(1, "#3f433c");
+    tctx.fillStyle = tg;
+    tctx.fillRect(0, 0, 256, 512);
+    tbtx.fillStyle = "#666666";
+    tbtx.fillRect(0, 0, 256, 512);
+
+    // 3 Stacked Recessed X-Braced Structural Bays
+    const bayH = 166;
+    for (let i = 0; i < 3; i++) {
+      const y0 = 7 + i * bayH;
+      const x0 = 20;
+      const bw = 216;
+      const bh = bayH - 14;
+
+      // Recessed inner concrete shadow
+      tctx.fillStyle = "#4d5149";
+      tctx.fillRect(x0, y0, bw, bh);
+      tctx.strokeStyle = "#20231e";
+      tctx.lineWidth = 10;
+      tctx.strokeRect(x0, y0, bw, bh);
+
+      // Raised Diagonal Steel X-Braces with drop shadow & metallic edge highlight
+      const drawBeam = (ax, ay, bx, by) => {
+        tctx.strokeStyle = "rgba(18, 20, 16, 0.72)";
+        tctx.lineWidth = 22;
+        tctx.beginPath();
+        tctx.moveTo(ax + 4, ay + 5);
+        tctx.lineTo(bx + 4, by + 5);
+        tctx.stroke();
+
+        tctx.strokeStyle = "#454940";
+        tctx.lineWidth = 17;
+        tctx.beginPath();
+        tctx.moveTo(ax, ay);
+        tctx.lineTo(bx, by);
+        tctx.stroke();
+
+        tctx.strokeStyle = "#7c8274";
+        tctx.lineWidth = 3;
+        tctx.beginPath();
+        tctx.moveTo(ax - 3, ay - 3);
+        tctx.lineTo(bx - 3, by - 3);
+        tctx.stroke();
+
+        tbtx.strokeStyle = "#ebebeb";
+        tbtx.lineWidth = 18;
+        tbtx.beginPath();
+        tbtx.moveTo(ax, ay);
+        tbtx.lineTo(bx, by);
+        tbtx.stroke();
+      };
+      drawBeam(x0 + 8, y0 + 8, x0 + bw - 8, y0 + bh - 8);
+      drawBeam(x0 + bw - 8, y0 + 8, x0 + 8, y0 + bh - 8);
+
+      // Center steel gusset plate + 4 rivets
+      tctx.fillStyle = "#3a3e36";
+      tctx.fillRect(x0 + bw * 0.5 - 16, y0 + bh * 0.5 - 14, 32, 28);
+      tctx.strokeStyle = "#20231e";
+      tctx.lineWidth = 3;
+      tctx.strokeRect(x0 + bw * 0.5 - 16, y0 + bh * 0.5 - 14, 32, 28);
+    }
+
+    const towerMap = new THREE.CanvasTexture(tc);
+    towerMap.colorSpace = THREE.SRGBColorSpace;
+    towerMap.needsUpdate = true;
+    const towerBump = new THREE.CanvasTexture(tb);
+    towerBump.needsUpdate = true;
+
+    return { wallCorrugated, roofCorrugated, interiorMap, signMap, towerMap, towerBump };
+  }
+
   setupDepartureAirfield() {
     this.departureAirfieldGroup = new THREE.Group();
     const grp = this.departureAirfieldGroup;
+    const ht = this.createHangar01Textures();
 
-    const hangarMat = new THREE.MeshStandardMaterial({ color: 0x3b4336, roughness: 0.58, metalness: 0.42 });
-    const darkBayMat = new THREE.MeshBasicMaterial({ color: 0x121510 });
-    const towerMat = new THREE.MeshStandardMaterial({ color: 0x525949, roughness: 0.65, metalness: 0.22 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x30362b, roughness: 0.55, metalness: 0.4 });
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x7ac0d6,
-      emissive: 0x1a3d4d,
-      emissiveIntensity: 0.35,
-      roughness: 0.12,
-      clearcoat: 0.9,
+    const wallMat = new THREE.MeshPhysicalMaterial({
+      map: ht.wallCorrugated.map,
+      bumpMap: ht.wallCorrugated.bumpMap,
+      bumpScale: 2.2,
+      roughness: 0.44,
+      metalness: 0.42,
+      clearcoat: 0.58,
+      clearcoatRoughness: 0.32,
     });
-    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xe6b53a, roughness: 0.45 });
-    const redMat = new THREE.MeshStandardMaterial({ color: 0xb8362a, roughness: 0.48 });
-    const sandMat = new THREE.MeshStandardMaterial({ color: 0x9c865b, roughness: 0.92 });
-    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x20241d, roughness: 0.42, metalness: 0.7 });
+    const roofMat = new THREE.MeshPhysicalMaterial({
+      map: ht.roofCorrugated.map,
+      bumpMap: ht.roofCorrugated.bumpMap,
+      bumpScale: 2.4,
+      roughness: 0.46,
+      metalness: 0.4,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.34,
+    });
+    const darkSteelMat = new THREE.MeshPhysicalMaterial({
+      color: 0x252b21,
+      roughness: 0.36,
+      metalness: 0.68,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.24,
+    });
+    const towerWallMat = new THREE.MeshPhysicalMaterial({
+      map: ht.towerMap,
+      bumpMap: ht.towerBump,
+      bumpScale: 2.4,
+      roughness: 0.54,
+      metalness: 0.28,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.38,
+    });
+    const towerPillarMat = new THREE.MeshPhysicalMaterial({
+      color: 0x4b5046,
+      roughness: 0.48,
+      metalness: 0.35,
+      clearcoat: 0.52,
+    });
+    const collarGoldMat = new THREE.MeshPhysicalMaterial({
+      color: 0xb09446,
+      roughness: 0.38,
+      metalness: 0.48,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.22,
+    });
+    const cabGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x2c6082,
+      emissive: 0x102e45,
+      emissiveIntensity: 0.42,
+      roughness: 0.08,
+      metalness: 0.22,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      reflectivity: 1.0,
+    });
+    const cabRoofMat = new THREE.MeshPhysicalMaterial({
+      color: 0x3b4434,
+      roughness: 0.42,
+      metalness: 0.45,
+      clearcoat: 0.62,
+    });
+    const crateMat = new THREE.MeshPhysicalMaterial({
+      color: 0x4f5a38,
+      roughness: 0.6,
+      metalness: 0.14,
+      clearcoat: 0.35,
+    });
+    const redDrumMat = new THREE.MeshPhysicalMaterial({
+      color: 0xb82e26,
+      roughness: 0.32,
+      metalness: 0.52,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.18,
+    });
+    const oliveDrumMat = new THREE.MeshPhysicalMaterial({
+      color: 0x4a5438,
+      roughness: 0.36,
+      metalness: 0.48,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.24,
+    });
+    const sandMat = new THREE.MeshPhysicalMaterial({
+      color: 0xb89d6b,
+      roughness: 0.82,
+      metalness: 0.04,
+      clearcoat: 0.18,
+    });
+    const apronMat = new THREE.MeshStandardMaterial({ color: 0x7c6e54, roughness: 0.76, metalness: 0.08 });
+    const warmBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe8a6 });
 
-    // 1. Arched Corrugated WWII Hangar ("HANGAR 01") behind departure apron
+    // =========================================================================
+    // 1. CORRUGATED OLIVE-STEEL ARCH HANGAR ("HANGAR 01") — Faithful to Image
+    // =========================================================================
     const hangarWrap = new THREE.Group();
-    hangarWrap.position.set(125, 0, -112);
+    hangarWrap.position.set(126, 0, -110);
+
+    // Wide Quonset Arch Shell (212w x 98h x 122d) with corrugated steel & draped camo net
     const archShape = new THREE.Shape();
-    archShape.moveTo(-88, 0);
-    archShape.lineTo(-88, 36);
-    archShape.quadraticCurveTo(0, 104, 88, 36);
-    archShape.lineTo(88, 0);
+    archShape.moveTo(-106, 0);
+    archShape.lineTo(-106, 40);
+    archShape.quadraticCurveTo(0, 118, 106, 40);
+    archShape.lineTo(106, 0);
     archShape.closePath();
-    const archGeo = new THREE.ExtrudeGeometry(archShape, { depth: 112, bevelEnabled: false });
-    archGeo.translate(0, 0, -56);
-    const archBody = new THREE.Mesh(archGeo, hangarMat);
+    const archGeo = new THREE.ExtrudeGeometry(archShape, {
+      depth: 122,
+      bevelEnabled: true,
+      bevelSize: 1.4,
+      bevelThickness: 1.4,
+      bevelSegments: 2,
+    });
+    archGeo.translate(0, 0, -61);
+    const archBody = new THREE.Mesh(archGeo, [wallMat, roofMat]);
     archBody.castShadow = true;
     archBody.receiveShadow = true;
 
-    const openBay = new THREE.Mesh(new THREE.BoxGeometry(118, 44, 4), darkBayMat);
-    openBay.position.set(0, 22, 56.5);
-    const lampGlow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
+    // Front corrugated arch fascia trim band
+    const archRim = new THREE.Mesh(
+      new THREE.TorusGeometry(118, 2.2, 6, 28, Math.PI * 0.56),
+      darkSteelMat
+    );
+    archRim.position.set(0, -16, 62);
+    archRim.rotation.z = Math.PI * 0.22;
+
+    // Recessed Open Hangar Bay Frame + Warm Lit Workshop Interior Backdrop + Concrete Floor Apron
+    const bayW = 148;
+    const bayH = 54;
+    const bayInterior = new THREE.Mesh(
+      new THREE.PlaneGeometry(bayW, bayH),
+      new THREE.MeshBasicMaterial({ map: ht.interiorMap })
+    );
+    bayInterior.position.set(0, bayH * 0.5, 62.6);
+
+    const bayApron = new THREE.Mesh(new THREE.BoxGeometry(bayW + 8, 2.2, 22), apronMat);
+    bayApron.position.set(0, 1.1, 70);
+    bayApron.receiveShadow = true;
+
+    // Heavy Dark Steel Door Posts & Overhead I-Beam Lintel
+    const postL = new THREE.Mesh(new THREE.BoxGeometry(5.5, bayH + 3, 6), darkSteelMat);
+    postL.position.set(-bayW * 0.5 - 2, bayH * 0.5, 62.5);
+    const postR = postL.clone();
+    postR.position.x = bayW * 0.5 + 2;
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(bayW + 14, 5.5, 7), darkSteelMat);
+    lintel.position.set(0, bayH + 2.2, 62.8);
+
+    // Riveted Olive-Steel "HANGAR 01" Signboard directly above lintel
+    const signFrame = new THREE.Mesh(new THREE.BoxGeometry(88, 22, 3.2), darkSteelMat);
+    signFrame.position.set(0, bayH + 15.5, 63.0);
+    const signBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(84, 19),
+      new THREE.MeshPhysicalMaterial({
+        map: ht.signMap,
+        roughness: 0.42,
+        metalness: 0.32,
+        clearcoat: 0.65,
+      })
+    );
+    signBoard.position.set(0, bayH + 15.5, 64.8);
+
+    // Twin Symmetrical Caged Gooseneck Wall Sconce Lanterns flanking "HANGAR 01"
+    const sconceHalos = [];
+    const gSconceHood = new THREE.ConeGeometry(4.2, 3.6, 10);
+    const gSconceBulb = new THREE.CylinderGeometry(2.4, 2.2, 6.2, 10);
+    const gSconceCage = new THREE.CylinderGeometry(3.1, 3.0, 6.8, 8, 1, true);
+    const sconceCageMat = new THREE.MeshBasicMaterial({ color: 0x1d2119, wireframe: true });
+    [-51, 51].forEach((sx) => {
+      const sGrp = new THREE.Group();
+      sGrp.position.set(sx, bayH + 13.5, 64.5);
+      const hood = new THREE.Mesh(gSconceHood, darkSteelMat);
+      hood.position.y = 4.2;
+      const bulb = new THREE.Mesh(gSconceBulb, warmBulbMat);
+      const cage = new THREE.Mesh(gSconceCage, sconceCageMat);
+      const glowMat = new THREE.SpriteMaterial({
         map: this.glowSpriteTex,
-        color: 0xffd97a,
+        color: 0xffd778,
         transparent: true,
         opacity: 0.72,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+      });
+      const glow = new THREE.Sprite(glowMat);
+      glow.position.set(0, -1, 3);
+      glow.scale.set(42, 42, 1);
+      sconceHalos.push(glowMat);
+      sGrp.add(hood, bulb, cage, glow);
+      hangarWrap.add(sGrp);
+    });
+
+    // Warm spilled workshop light glow across open bay entrance
+    const bayLightHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.glowSpriteTex,
+        color: 0xffcf70,
+        transparent: true,
+        opacity: 0.38,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
       })
     );
-    lampGlow.position.set(0, 40, 60);
-    lampGlow.scale.set(66, 36, 1);
+    bayLightHalo.position.set(0, 32, 66);
+    bayLightHalo.scale.set(145, 58, 1);
 
-    // Painted "HANGAR 01" sign board
-    const signCanvas = document.createElement("canvas");
-    signCanvas.width = 256;
-    signCanvas.height = 64;
-    const sctx = signCanvas.getContext("2d");
-    sctx.fillStyle = "#262b21";
-    sctx.fillRect(0, 0, 256, 64);
-    sctx.strokeStyle = "#d9b452";
-    sctx.lineWidth = 4;
-    sctx.strokeRect(4, 4, 248, 56);
-    sctx.fillStyle = "#f0e5c2";
-    sctx.font = "900 32px 'Segoe UI', sans-serif";
-    sctx.textAlign = "center";
-    sctx.textBaseline = "middle";
-    sctx.fillText("HANGAR 01", 128, 34);
-    const signTex = new THREE.CanvasTexture(signCanvas);
-    signTex.colorSpace = THREE.SRGBColorSpace;
-    const signBoard = new THREE.Mesh(
-      new THREE.PlaneGeometry(76, 18),
-      new THREE.MeshBasicMaterial({ map: signTex })
+    // Stacked Olive Ammo Crates (shared unit BoxGeometry for minimal GPU memory)
+    const gUnitBox = new THREE.BoxGeometry(1, 1, 1);
+    const addCrate = (parent, x, y, z, w, h, d, ry = 0) => {
+      const c = new THREE.Mesh(gUnitBox, crateMat);
+      c.scale.set(w, h, d);
+      c.position.set(x, y, z);
+      c.rotation.y = ry;
+      c.castShadow = true;
+      parent.add(c);
+    };
+    addCrate(hangarWrap, -88, 6, 68, 14, 12, 12, 0.12);
+    addCrate(hangarWrap, 66, 6, 68, 18, 12, 12, -0.14);
+    addCrate(hangarWrap, 86, 5.5, 70, 20, 11, 13, 0.08);
+    addCrate(hangarWrap, 87, 15.5, 69, 15, 9, 11, -0.05);
+    addCrate(hangarWrap, 112, 6.5, 58, 16, 13, 14, 0.06);
+    addCrate(hangarWrap, 112, 18, 57, 13, 10, 12, -0.1);
+
+    // Iconic Red + Olive Ribbed Steel Fuel Drums (shared geometries)
+    const gDrumBody = new THREE.CylinderGeometry(6.8, 6.8, 19, 14);
+    const gDrumRib = new THREE.TorusGeometry(6.9, 0.65, 6, 14);
+    const addDrum = (x, z, mat) => {
+      const dGrp = new THREE.Group();
+      dGrp.position.set(x, 0, z);
+      const body = new THREE.Mesh(gDrumBody, mat);
+      body.position.y = 9.5;
+      body.castShadow = true;
+      const rib1 = new THREE.Mesh(gDrumRib, darkSteelMat);
+      rib1.rotation.x = Math.PI * 0.5;
+      rib1.position.y = 6;
+      const rib2 = rib1.clone();
+      rib2.position.y = 13;
+      dGrp.add(body, rib1, rib2);
+      hangarWrap.add(dGrp);
+    };
+    addDrum(128, 64, redDrumMat);
+    addDrum(145, 63, oliveDrumMat);
+
+    // Small Auxiliary Concrete/Steel Blast Shelter Arch tucked behind the barrels
+    const bunker = new THREE.Mesh(
+      new THREE.CylinderGeometry(18, 18, 34, 14, 1, false, 0, Math.PI),
+      towerPillarMat
     );
-    signBoard.position.set(0, 54, 57.5);
-    hangarWrap.add(archBody, openBay, lampGlow, signBoard);
+    bunker.rotation.z = Math.PI * 0.5;
+    bunker.rotation.y = Math.PI * 0.5;
+    bunker.position.set(162, 0, 38);
+    hangarWrap.add(bunker);
+
+    hangarWrap.add(archBody, archRim, bayInterior, bayApron, postL, postR, lintel, signFrame, signBoard, bayLightHalo);
     grp.add(hangarWrap);
 
-    // 2. WWII Control Tower with Checkered Collar, Panoramic Cab, Spinning Radar & Blinking Beacon
+    // =========================================================================
+    // 2. X-BRACED ARMORED WWII CONTROL TOWER + BLUE GLASS CAB + SIDE CATWALK
+    // =========================================================================
     const towerWrap = new THREE.Group();
-    towerWrap.position.set(290, 0, -78);
-    const shaft = new THREE.Mesh(new THREE.BoxGeometry(44, 96, 42), towerMat);
-    shaft.position.y = 48;
-    shaft.castShadow = true;
-    const warnBand = new THREE.Mesh(new THREE.BoxGeometry(48, 8, 46), yellowMat);
-    warnBand.position.y = 98;
-    const cab = new THREE.Mesh(new THREE.CylinderGeometry(31, 25, 22, 6), glassMat);
-    cab.position.y = 113;
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(58, 7, 54), roofMat);
-    roof.position.y = 127;
-    roof.castShadow = true;
+    towerWrap.position.set(324, 0, -68);
 
+    // Main X-braced armored concrete-steel shaft (52w x 116h x 48d)
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(50, 114, 46), towerWallMat);
+    shaft.position.y = 57;
+    shaft.castShadow = true;
+    shaft.receiveShadow = true;
+    towerWrap.add(shaft);
+
+    // 4 Proud Vertical Corner Concrete/Steel Pillars
+    for (const px of [-25, 25]) {
+      for (const pz of [-23, 23]) {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(7, 118, 7), towerPillarMat);
+        pil.position.set(px, 59, pz);
+        pil.castShadow = true;
+        towerWrap.add(pil);
+      }
+    }
+
+    // Golden-Olive Cantilever Support Collar beneath observation deck
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(62, 11, 56), collarGoldMat);
+    collar.position.y = 118;
+    collar.castShadow = true;
+
+    // Angled Outward-Flared Glossy Blue-Steel Observation Glass Cab (Frustum)
+    const cabGlass = new THREE.Mesh(new THREE.CylinderGeometry(37, 29, 25, 4), cabGlassMat);
+    cabGlass.rotation.y = Math.PI * 0.25;
+    cabGlass.position.y = 136;
+    // Steel corner mullions framing the observation glass
+    for (const mx of [-22, 0, 22]) {
+      const mul = new THREE.Mesh(new THREE.BoxGeometry(2.6, 26, 48), darkSteelMat);
+      mul.position.set(mx, 136, 0);
+      towerWrap.add(mul);
+    }
+
+    // Overhanging Olive-Steel Observation Roof + Guardrail
+    const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(70, 8, 62), cabRoofMat);
+    cabRoof.position.y = 152;
+    cabRoof.castShadow = true;
+
+    // Side Steel Catwalk Gantry Bridge extending to the right (straight from reference image!)
+    const catwalkDeck = new THREE.Mesh(new THREE.BoxGeometry(74, 5, 22), darkSteelMat);
+    catwalkDeck.position.set(66, 139, 4);
+    const catwalkRailTop = new THREE.Mesh(new THREE.BoxGeometry(74, 2, 2), towerPillarMat);
+    catwalkRailTop.position.set(66, 152, 14);
+    const catwalkRailMid = new THREE.Mesh(new THREE.BoxGeometry(74, 1.6, 1.6), towerPillarMat);
+    catwalkRailMid.position.set(66, 146, 14);
+    for (let r = 0; r < 4; r++) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(2.2, 14, 2.2), darkSteelMat);
+      post.position.set(36 + r * 20, 146, 14);
+      towerWrap.add(post);
+    }
+    towerWrap.add(catwalkDeck, catwalkRailTop, catwalkRailMid);
+
+    // Upper Steel Lattice Mast + Rotating Radar Dish + Blinking Red Aviation Beacon
+    const mastFrame = new THREE.Mesh(new THREE.BoxGeometry(22, 34, 22), darkSteelMat);
+    mastFrame.position.y = 172;
     const radarGroup = new THREE.Group();
-    radarGroup.position.set(0, 142, 0);
-    const radarPole = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 16, 6), darkMetal);
-    radarPole.position.y = -6;
-    const radarBar = new THREE.Mesh(new THREE.BoxGeometry(28, 6, 3.2), new THREE.MeshStandardMaterial({ color: 0xbac2b4, metalness: 0.65, roughness: 0.35 }));
+    radarGroup.position.set(0, 198, 0);
+    const radarPole = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.0, 18, 6), darkSteelMat);
+    radarPole.position.y = -7;
+    const radarBar = new THREE.Mesh(
+      new THREE.BoxGeometry(34, 7, 3.6),
+      new THREE.MeshPhysicalMaterial({ color: 0xc2cab8, metalness: 0.72, roughness: 0.28, clearcoat: 0.75 })
+    );
     radarGroup.add(radarPole, radarBar);
 
     const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff4638 });
-    const beacon = new THREE.Mesh(new THREE.SphereGeometry(3.4, 8, 8), beaconMat);
-    beacon.position.set(22, 134, 14);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(3.6, 8, 8), beaconMat);
+    beacon.position.set(28, 160, 18);
     const beaconGlowMat = new THREE.SpriteMaterial({
       map: this.glowSpriteTex,
       color: 0xff4638,
@@ -3583,47 +4781,86 @@ class WarbirdScene3DEngine {
       depthWrite: false,
     });
     const beaconGlow = new THREE.Sprite(beaconGlowMat);
-    beaconGlow.position.set(22, 134, 16);
+    beaconGlow.position.set(28, 160, 20);
     beaconGlow.scale.set(24, 24, 1);
 
-    towerWrap.add(shaft, warnBand, cab, roof, radarGroup, beacon, beaconGlow);
+    // Sculpted 2-Tier Sandbag Bunker Pile (shared SphereGeometry across all sandbags)
+    const gSandbag = new THREE.SphereGeometry(7.2, 10, 7);
+    const addSandbagWall = (parent, startX, count, zBase) => {
+      for (let row = 0; row < 2; row++) {
+        const n = count - row;
+        for (let b = 0; b < n; b++) {
+          const bag = new THREE.Mesh(gSandbag, sandMat);
+          bag.scale.set(1.45, 0.58, 0.85);
+          bag.position.set(startX + b * 14 + row * 7, 4 + row * 6.2, zBase + (b % 2) * 1.4);
+          bag.castShadow = true;
+          parent.add(bag);
+        }
+      }
+    };
+    addSandbagWall(towerWrap, -24, 4, 28);
+    addSandbagWall(towerWrap, 48, 3, 18);
+
+    towerWrap.add(collar, cabGlass, cabRoof, mastFrame, radarGroup, beacon, beaconGlow);
     grp.add(towerWrap);
 
-    // 3. Animated Orange-White Striped Windsock on Pole
+    // =========================================================================
+    // 3. ANIMATED ORANGE-WHITE STRIPED WINDSOCK + GLOWING RUNWAY MARKER CONES
+    // =========================================================================
     const sockWrap = new THREE.Group();
-    sockWrap.position.set(362, 0, -56);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.4, 58, 8), darkMetal);
-    pole.position.y = 29;
+    sockWrap.position.set(420, 0, -56);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 62, 8), darkSteelMat);
+    pole.position.y = 31;
     const sockCloth = new THREE.Group();
-    sockCloth.position.set(1, 56, 0);
-    const orangeMat = new THREE.MeshStandardMaterial({ color: 0xe86428, roughness: 0.6 });
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e4, roughness: 0.6 });
+    sockCloth.position.set(1, 59, 0);
+    const orangeMat = new THREE.MeshPhysicalMaterial({ color: 0xe85a22, roughness: 0.48, clearcoat: 0.38 });
+    const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xf4f0e4, roughness: 0.48, clearcoat: 0.35 });
     for (let s = 0; s < 4; s++) {
       const seg = new THREE.Mesh(
-        new THREE.CylinderGeometry(4.2 - s * 0.65, 4.8 - s * 0.65, 6.5, 8),
+        new THREE.CylinderGeometry(4.4 - s * 0.65, 5.0 - s * 0.65, 6.8, 10),
         s % 2 === 0 ? orangeMat : whiteMat
       );
       seg.rotation.z = Math.PI * 0.5;
-      seg.position.x = 4 + s * 6.2;
+      seg.position.x = 4 + s * 6.4;
       sockCloth.add(seg);
     }
     sockWrap.add(pole, sockCloth);
     grp.add(sockWrap);
 
-    // 4. Fuel Drums & Sandbags near Apron
-    [232, 246].forEach((dx, i) => {
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 16, 10), i === 0 ? redMat : hangarMat);
-      drum.position.set(dx, 8, -54);
-      grp.add(drum);
+    // Glowing Yellow-Amber Runway Marker Cones (shared cone & tip geometries)
+    const coneMat = new THREE.MeshPhysicalMaterial({ color: 0xd99b2e, roughness: 0.38, metalness: 0.3, clearcoat: 0.65 });
+    const gMarkerBase = new THREE.CylinderGeometry(3.2, 5.2, 6, 10);
+    const gMarkerTip = new THREE.SphereGeometry(2.8, 8, 8);
+    const markerGlows = [];
+    [
+      { x: 42, z: 32 },
+      { x: 185, z: 32 },
+      { x: 326, z: 32 },
+      { x: 358, z: -38 },
+    ].forEach((m) => {
+      const cGrp = new THREE.Group();
+      cGrp.position.set(m.x, 0, m.z);
+      const base = new THREE.Mesh(gMarkerBase, coneMat);
+      base.position.y = 3;
+      const tip = new THREE.Mesh(gMarkerTip, warmBulbMat);
+      tip.position.y = 7.4;
+      const gMat = new THREE.SpriteMaterial({
+        map: this.glowSpriteTex,
+        color: 0xffdc7a,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const gSp = new THREE.Sprite(gMat);
+      gSp.position.y = 8;
+      gSp.scale.set(22, 22, 1);
+      markerGlows.push(gMat);
+      cGrp.add(base, tip, gSp);
+      grp.add(cGrp);
     });
-    for (let b = 0; b < 5; b++) {
-      const bag = new THREE.Mesh(new THREE.SphereGeometry(6.5, 8, 6), sandMat);
-      bag.scale.set(1.25, 0.72, 0.9);
-      bag.position.set(394 + b * 12, 4, -52);
-      grp.add(bag);
-    }
 
-    // 5. Runway Threshold "09" Painted Plate & Green/Amber Threshold Lights
+    // Runway Threshold Zebra Stripes & "09" Painted Plate
     const threshCanvas = document.createElement("canvas");
     threshCanvas.width = 256;
     threshCanvas.height = 128;
@@ -3647,7 +4884,7 @@ class WarbirdScene3DEngine {
     threshPlane.position.set(110, 3.2, 6);
     grp.add(threshPlane);
 
-    grp.userData = { radarGroup, beaconMat, beaconGlowMat, sockCloth };
+    grp.userData = { radarGroup, beaconMat, beaconGlowMat, sockCloth, sconceHalos, markerGlows };
     grp.position.set(toX(0), toY(PLAY_H), 0);
     this.scene.add(grp);
   }
@@ -7663,7 +8900,7 @@ class WarbirdScene3DEngine {
     this.lastStageKey = key;
 
     if (this.skyMat.map) this.skyMat.map.dispose();
-    this.skyMat.map = createSkyTexture(stage.skyTop, stage.skyMid, stage.skyLow);
+    this.skyMat.map = createSkyTexture(stage.skyTop, stage.skyMid, stage.skyLow, stage.id);
     this.skyMat.needsUpdate = true;
 
     const pbrTerrain = createCountrysidePBRTextures(stage);
@@ -7671,44 +8908,83 @@ class WarbirdScene3DEngine {
     if (this.groundTopMat.bumpMap) this.groundTopMat.bumpMap.dispose();
     this.groundTopMat.map = pbrTerrain.map;
     this.groundTopMat.bumpMap = pbrTerrain.bumpMap;
+    this.groundTopMat.clearcoat = stage.id === 4 ? 0.52 : stage.id === 3 ? 0.14 : 0.22;
     this.groundTopMat.needsUpdate = true;
 
     this.groundSideMat.color.set(stage.groundMain);
     this.hemiLight.color.copy(rgbColor(stage.skyMid)).lerp(new THREE.Color(0xffffff), 0.12);
     this.hemiLight.groundColor.set(stage.groundMain);
-    this.beamMat.opacity = Math.max(0.18, (stage.searchlightAlpha || 0.14) * 1.4);
 
-    // Stage-tuned balanced 2.5D lighting: vivid saturated colors + deep shadows (zero grey washout or clipping)
+    // Stage-themed volumetric searchlights ("refletores"), reflective river, trees & clouds
+    const baseBeamAlpha = Math.max(0.16, (stage.searchlightAlpha || 0.12) * 1.45);
+    this.beamMat.opacity = baseBeamAlpha;
+    if (this.beamCoreMat) this.beamCoreMat.opacity = Math.min(0.42, baseBeamAlpha * 1.25);
+
     if (stage.id === 2) {
+      // Reino Unido · Blitz Noturna
       this.sunLight.color.setHex(0xffdfa8);
       this.sunLight.intensity = 1.72;
       this.rimLight.color.setHex(0x6fb8ff);
       this.rimLight.intensity = 1.05;
       this.skyFillLight.intensity = 0.32;
+      this.beamMat.color.setHex(0xbbe6ff);
+      if (this.beamCoreMat) this.beamCoreMat.color.setHex(0xf2fbff);
+      this.riverMat.color.setHex(0x213b59);
+      this.riverMat.emissive.setHex(0x102238);
+      if (this.bgTreeMatA) { this.bgTreeMatA.color.setHex(0x1d2b24); this.bgTreeMatB.color.setHex(0x293b31); }
+      if (this.cloudSpriteMats) for (const cm of this.cloudSpriteMats) cm.color.setHex(0x88a2c4);
     } else if (stage.id === 3) {
+      // Egito · Deserto do Saara
       this.sunLight.color.setHex(0xffebc2);
       this.sunLight.intensity = 1.92;
       this.rimLight.color.setHex(0xffcf82);
       this.rimLight.intensity = 0.84;
       this.skyFillLight.intensity = 0.34;
+      this.beamMat.color.setHex(0xffe8a6);
+      if (this.beamCoreMat) this.beamCoreMat.color.setHex(0xfff7dc);
+      this.riverMat.color.setHex(0x2d7d8a);
+      this.riverMat.emissive.setHex(0x1a4852);
+      if (this.bgTreeMatA) { this.bgTreeMatA.color.setHex(0x52632b); this.bgTreeMatB.color.setHex(0x6b7a38); }
+      if (this.cloudSpriteMats) for (const cm of this.cloudSpriteMats) cm.color.setHex(0xf7dcb2);
     } else if (stage.id === 4) {
+      // URSS · Inverno de Stalingrado
       this.sunLight.color.setHex(0xe8f3ff);
       this.sunLight.intensity = 1.82;
       this.rimLight.color.setHex(0x7cc8ff);
       this.rimLight.intensity = 0.96;
       this.skyFillLight.intensity = 0.34;
+      this.beamMat.color.setHex(0xd6efff);
+      if (this.beamCoreMat) this.beamCoreMat.color.setHex(0xffffff);
+      this.riverMat.color.setHex(0x78a8c9);
+      this.riverMat.emissive.setHex(0x2e4f6b);
+      if (this.bgTreeMatA) { this.bgTreeMatA.color.setHex(0x9fb5c7); this.bgTreeMatB.color.setHex(0xd8e6f2); }
+      if (this.cloudSpriteMats) for (const cm of this.cloudSpriteMats) cm.color.setHex(0xd9e6f2);
     } else if (stage.id === 5) {
+      // Alemanha · Berlim (Tempestade de Fogo)
       this.sunLight.color.setHex(0xffcfa0);
       this.sunLight.intensity = 1.84;
       this.rimLight.color.setHex(0xff844d);
       this.rimLight.intensity = 0.98;
       this.skyFillLight.intensity = 0.32;
+      this.beamMat.color.setHex(0xffc978);
+      if (this.beamCoreMat) this.beamCoreMat.color.setHex(0xfff0cc);
+      this.riverMat.color.setHex(0x4a2e33);
+      this.riverMat.emissive.setHex(0x5c2314);
+      if (this.bgTreeMatA) { this.bgTreeMatA.color.setHex(0x2b2421); this.bgTreeMatB.color.setHex(0x453028); }
+      if (this.cloudSpriteMats) for (const cm of this.cloudSpriteMats) cm.color.setHex(0xc98a7c);
     } else {
+      // França · Normandia & Paris
       this.sunLight.color.setHex(0xfff0d4);
       this.sunLight.intensity = 1.85;
       this.rimLight.color.setHex(0x88c8ff);
       this.rimLight.intensity = 0.88;
       this.skyFillLight.intensity = 0.34;
+      this.beamMat.color.setHex(0xfff0be);
+      if (this.beamCoreMat) this.beamCoreMat.color.setHex(0xfffbe8);
+      this.riverMat.color.setHex(0x3b6a8c);
+      this.riverMat.emissive.setHex(0x163148);
+      if (this.bgTreeMatA) { this.bgTreeMatA.color.setHex(0x2e4523); this.bgTreeMatB.color.setHex(0x425e2e); }
+      if (this.cloudSpriteMats) for (const cm of this.cloudSpriteMats) cm.color.setHex(0xf2e4cf);
     }
 
     if (this.scene.fog) {
@@ -7765,30 +9041,50 @@ class WarbirdScene3DEngine {
     this.syncStageTheme(stage);
     this.applyLiveryColors(livery);
 
-    // Runway stripes scrolling
+    // Runway stripes scrolling + sequential pulsing airfield guide lamps
     const stripeCycle = 36 * 36;
     for (let i = 0; i < this.runwayStripePool.length; i++) {
       const worldX = (((i * 36 - groundOffset * 1.4) % stripeCycle) + stripeCycle) % stripeCycle - 650;
       this.runwayStripePool[i].position.x = worldX;
     }
+    if (this.runwayLampSprites) {
+      for (let i = 0; i < this.runwayLampSprites.length; i++) {
+        const l = this.runwayLampSprites[i];
+        const wave = 0.55 + 0.45 * Math.sin(elapsed * 5.2 - l.idx * 0.65);
+        l.mat.opacity = 0.24 + wave * 0.34;
+        const sc = 10 + wave * 5;
+        l.sprite.scale.set(sc, sc, 1);
+      }
+    }
 
-    // Parallax 3D landmarks & Airfield base clusters
+    // Seamless 3-tile Multi-Layer Parallax for Monuments & Military Airbases (zero edge pop-in!)
     const landmarkCycle = 560;
     const baseOffset = -(skylineOffset % landmarkCycle);
     for (let i = 0; i < this.landmarkPool.length; i++) {
       const cluster = this.landmarkPool[i];
       cluster.visible = true;
-      cluster.position.set(toX(baseOffset + i * landmarkCycle), toY(PLAY_H), -340);
+      cluster.position.set(toX(baseOffset + (i - 0.5) * landmarkCycle), toY(PLAY_H), -340);
     }
     const airbaseOffset = -((groundOffset * 1.4 + skylineOffset * 0.8) % landmarkCycle);
     for (let i = 0; i < this.airbasePool.length; i++) {
-      this.airbasePool[i].position.set(toX(airbaseOffset + i * landmarkCycle), toY(PLAY_H), 0);
+      this.airbasePool[i].position.set(toX(airbaseOffset + (i - 0.5) * landmarkCycle), toY(PLAY_H), 0);
+    }
+    // Spin watchtower radars & pulse red warning beacons on scrolling airbases
+    if (this.airbaseRadars) {
+      for (let i = 0; i < this.airbaseRadars.length; i++) {
+        this.airbaseRadars[i].rotation.y = elapsed * 2.4 + i * 1.8;
+      }
+    }
+    if (this.airbaseBeacons) {
+      for (let i = 0; i < this.airbaseBeacons.length; i++) {
+        this.airbaseBeacons[i].opacity = 0.25 + 0.65 * Math.abs(Math.sin(elapsed * 3.4 + i * 1.3));
+      }
     }
 
-    // Scroll water ripple normal/bump & countryside PBR texture seamlessly
+    // Scroll reflective river ripples & countryside PBR texture seamlessly
     if (this.waterBumpTex) {
-      this.waterBumpTex.offset.x = (groundOffset * 0.0028) % 1;
-      this.waterBumpTex.offset.y = (elapsed * 0.04) % 1;
+      this.waterBumpTex.offset.x = (groundOffset * 0.0032) % 1;
+      this.waterBumpTex.offset.y = (elapsed * 0.055) % 1;
     }
     if (this.groundTopMat.map) {
       const uvOffset = (skylineOffset * 0.0018) % 1;
@@ -7796,40 +9092,54 @@ class WarbirdScene3DEngine {
       if (this.groundTopMat.bumpMap) this.groundTopMat.bumpMap.offset.x = uvOffset;
     }
 
-    // 3D clouds (soft textured sprites)
+    // 3D clouds (gently bobbing, breathing multi-depth parallax volumetric sprites)
     for (let i = 0; i < this.cloudPool.length; i++) {
       const cm = this.cloudPool[i];
       if (i < clouds.length) {
         const c = clouds[i];
         cm.visible = true;
-        cm.position.set(toX(c.x), toY(c.y), -180 - (i % 3) * 55);
-        cm.scale.set(c.w * 0.44, c.h * 0.72, 1);
+        const bobY = Math.sin(elapsed * 0.75 + i * 1.4) * 5.5;
+        const breathe = 1.0 + Math.sin(elapsed * 0.6 + i * 2.1) * 0.04;
+        cm.position.set(toX(c.x), toY(c.y + bobY), -170 - (i % 3) * 65);
+        cm.scale.set(c.w * 0.46 * breathe, c.h * 0.74 * breathe, 1);
       } else {
         cm.visible = false;
       }
     }
 
-    // Distant bombers
+    // Distant 4-engine escort bombers with subtle altitude wave & bank
     for (let i = 0; i < this.distantBomberPool.length; i++) {
       const db = this.distantBomberPool[i];
       if (i < distantBombers.length) {
         const b = distantBombers[i];
         db.visible = true;
-        db.position.set(toX(b.x), toY(b.y), -420);
-        db.scale.setScalar(b.scale * 1.15);
+        db.position.set(toX(b.x), toY(b.y + Math.sin(elapsed * 1.1 + i * 1.7) * 4), -415 - (i % 2) * 35);
+        db.rotation.x = 0.16 + Math.sin(elapsed * 0.9 + i) * 0.08;
+        db.rotation.z = Math.sin(elapsed * 0.8 + i * 1.5) * 0.04;
+        db.scale.setScalar(b.scale * 1.18);
       } else {
         db.visible = false;
       }
     }
 
-    // Searchlights
+    // Volumetric 2.5D Anti-Aircraft Searchlights ("Refletores") with turret pivot, shimmer & lens flare
     for (let i = 0; i < this.searchlightPool.length; i++) {
       const sl = this.searchlightPool[i];
       if (i < searchlights.length && snapshot.fxEnabled !== false) {
         const s = searchlights[i];
+        const ud = sl.userData;
         sl.visible = true;
-        sl.position.set(toX(s.x), toY(PLAY_H), -240);
-        sl.rotation.z = -s.angle;
+        sl.position.set(toX(s.x), toY(PLAY_H), -210 - (i % 2) * 45);
+        if (ud && ud.pivot) {
+          ud.pivot.rotation.z = -s.angle;
+          const beamPulse = 0.94 + Math.sin(elapsed * 2.8 + i * 1.9) * 0.08;
+          ud.outerBeam.scale.set(beamPulse, 1, beamPulse);
+          ud.flareMat.opacity = 0.42 + Math.sin(elapsed * 6.5 + i * 2.3) * 0.18;
+          const flSc = 28 + Math.sin(elapsed * 5.2 + i) * 7;
+          ud.flare.scale.set(flSc, flSc, 1);
+        } else {
+          sl.rotation.z = -s.angle;
+        }
       } else {
         sl.visible = false;
       }
@@ -7966,6 +9276,16 @@ class WarbirdScene3DEngine {
         aud.beaconGlowMat.opacity = bOn ? 0.88 : 0.12;
         aud.sockCloth.rotation.z = -0.14 + Math.sin(elapsed * 8.5) * 0.12;
         aud.sockCloth.rotation.y = Math.cos(elapsed * 5.2) * 0.15;
+        if (aud.sconceHalos) {
+          for (let h = 0; h < aud.sconceHalos.length; h++) {
+            aud.sconceHalos[h].opacity = 0.64 + Math.sin(elapsed * 5.5 + h * 1.6) * 0.12;
+          }
+        }
+        if (aud.markerGlows) {
+          for (let m = 0; m < aud.markerGlows.length; m++) {
+            aud.markerGlows[m].opacity = 0.56 + Math.sin(elapsed * 4.8 + m * 1.1) * 0.2;
+          }
+        }
       }
     }
 
